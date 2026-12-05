@@ -139,7 +139,24 @@ Follow-up from the dedicated [security architecture audit](c13be60e-2267-4191-ac
 ### S-SEC-14 — Archive extraction limits incomplete (was High)
 - **Severity:** High (pre-fix relative to older tree) → mitigated further  
 - **Evidence:** Post-extract tree walk already had 2 GiB cap; follow-up adds 50 000 file cap, symlink rejection via `lstat`, and SIGTERM→SIGKILL escalation in `sevenZip.ts` / LibreOffice.  
-- **Fixed?** Yes for coded limits. Preflight `7z l` listing and hostile corpus fuzzing still recommended.
+- **Fixed?** Partially historically; see S-SEC-15 for preflight.
+
+### S-SEC-15 — Zip-Slip was only checked post-extract (was High)
+- **Severity:** High (pre-fix) → mitigated  
+- **Module:** `archiveAdapter.ts`, `archiveSafety.ts`  
+- **Evidence (pre-fix):** `7za x` ran before `assertSafeExtractedTree`; members written outside the extract root via `../` would not be caught. Identified by [security architecture audit](fad45e26-2309-4faa-8427-c0ad516579a7).  
+- **Fix applied:** `7z l -slt` preflight → `parseSevenZipTechnicalListing` + `assertSafeArchiveMembers` rejects traversal, absolute paths, encrypted members, and size/file bombs **before** extract; post-extract tree walk retained. Unit tests in `tests/unit/archive-safety.test.ts`.  
+- **Fixed?** Yes (unit-tested). Hostile crafted-archive fuzzing against real `7za` still recommended.
+
+### S-SEC-16 — Video codec strings from renderer (was Medium)
+- **Severity:** Medium → mitigated  
+- **Fix applied:** Allowlist for `-c:v` / `-c:a` overrides in `videoAdapter.ts`.  
+- **Fixed?** Yes.
+
+### S-SEC-17 — Conversion IPC broadcast to all windows (was Low)
+- **Severity:** Low → mitigated  
+- **Fix applied:** Prefer `getOrbWindow()` for progress/complete/error/queue pushes.  
+- **Fixed?** Yes.
 
 ---
 

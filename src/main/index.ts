@@ -6,6 +6,8 @@ import { createTray, destroyTray } from './tray/trayManager'
 import { registerGlobalShortcuts, unregisterGlobalShortcuts } from './shortcuts/globalShortcuts'
 import { syncAutoLaunchFromSettings } from './platform/autoLaunch'
 import { registerIpcHandlers, unregisterIpcHandlers } from './ipc/handlers'
+import { conversionManager } from '../services/conversion/manager'
+import { jobQueue } from '../services/queue'
 
 // Single-instance lock — floating assistants should not multiply
 const gotLock = app.requestSingleInstanceLock()
@@ -49,6 +51,17 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => {
+  // Stop in-flight converters so FFmpeg/7-Zip/LibreOffice children are not orphaned.
+  try {
+    jobQueue.cancelBatch()
+  } catch {
+    // ignore
+  }
+  try {
+    conversionManager.cancelAll()
+  } catch {
+    // ignore
+  }
   unregisterGlobalShortcuts()
   unregisterIpcHandlers()
   destroyTray()

@@ -68,21 +68,29 @@ function runBinary(
     }
 
     let timer: ReturnType<typeof setTimeout> | undefined
+    let killEscalation: ReturnType<typeof setTimeout> | undefined
     if (options.timeoutMs && options.timeoutMs > 0) {
       timer = setTimeout(() => {
         timedOut = true
-        if (!child.killed) child.kill('SIGTERM')
+        if (!child.killed) {
+          child.kill('SIGTERM')
+          killEscalation = setTimeout(() => {
+            if (!child.killed) child.kill('SIGKILL')
+          }, 2000)
+        }
       }, options.timeoutMs)
     }
 
     child.on('error', (error) => {
       if (timer) clearTimeout(timer)
+      if (killEscalation) clearTimeout(killEscalation)
       options.signal?.removeEventListener('abort', onAbort)
       reject(error)
     })
 
     child.on('close', (code) => {
       if (timer) clearTimeout(timer)
+      if (killEscalation) clearTimeout(killEscalation)
       options.signal?.removeEventListener('abort', onAbort)
       finish({ code, stdout, stderr, cancelled, timedOut })
     })

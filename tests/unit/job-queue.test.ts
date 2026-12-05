@@ -17,7 +17,9 @@ vi.mock('../../src/services/conversion/manager', () => {
         outputSize: 400,
         durationMs: 12
       })),
-      cancel: vi.fn(() => true)
+      cancel: vi.fn(() => true),
+      cancelAll: vi.fn(() => 0),
+      activeJobCount: vi.fn(() => 0)
     }
   }
 })

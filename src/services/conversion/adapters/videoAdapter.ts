@@ -23,6 +23,34 @@ function finitePositive(value: unknown, max: number): number | undefined {
   return Math.min(Math.round(value), max)
 }
 
+const ALLOWED_VIDEO_CODECS = new Set([
+  'libx264',
+  'libx265',
+  'libvpx',
+  'libvpx-vp9',
+  'mpeg4',
+  'copy'
+])
+const ALLOWED_AUDIO_CODECS = new Set([
+  'aac',
+  'libmp3lame',
+  'libopus',
+  'libvorbis',
+  'pcm_s16le',
+  'flac',
+  'copy'
+])
+
+function allowlistedCodec(
+  value: unknown,
+  allowed: Set<string>
+): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const codec = value.trim().toLowerCase()
+  if (!allowed.has(codec) || codec.length > 32) return undefined
+  return codec
+}
+
 function asVideoSettings(raw: ConversionRequest['settings']): VideoConversionSettings {
   const s = raw as Partial<VideoConversionSettings>
   return {
@@ -33,16 +61,15 @@ function asVideoSettings(raw: ConversionRequest['settings']): VideoConversionSet
     audioBitrateKbps:
       finitePositive(s.audioBitrateKbps, 512) ?? DEFAULT_VIDEO_SETTINGS.audioBitrateKbps,
     fps: finitePositive(s.fps, 120),
-    videoCodec:
-      typeof s.videoCodec === 'string' && s.videoCodec.length <= 32 ? s.videoCodec : undefined,
-    audioCodec:
-      typeof s.audioCodec === 'string' && s.audioCodec.length <= 32 ? s.audioCodec : undefined,
+    videoCodec: allowlistedCodec(s.videoCodec, ALLOWED_VIDEO_CODECS),
+    audioCodec: allowlistedCodec(s.audioCodec, ALLOWED_AUDIO_CODECS),
     audioOnly: Boolean(s.audioOnly)
   }
 }
 
 function videoCodecFor(output: FormatId, override?: string): string[] {
-  if (override) return ['-c:v', override]
+  const safe = override && ALLOWED_VIDEO_CODECS.has(override) ? override : undefined
+  if (safe) return ['-c:v', safe]
   switch (output) {
     case 'webm':
       return ['-c:v', 'libvpx-vp9', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4']
@@ -57,7 +84,8 @@ function videoCodecFor(output: FormatId, override?: string): string[] {
 }
 
 function audioCodecFor(output: FormatId, override?: string): string[] {
-  if (override) return ['-c:a', override]
+  const safe = override && ALLOWED_AUDIO_CODECS.has(override) ? override : undefined
+  if (safe) return ['-c:a', safe]
   switch (output) {
     case 'webm':
       return ['-c:a', 'libopus']

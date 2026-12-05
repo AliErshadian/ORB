@@ -72,7 +72,31 @@ const DANGEROUS_OPEN_EXTENSIONS = new Set([
   '.wsh',
   '.msh',
   '.reg',
-  '.dll'
+  '.dll',
+  '.hta',
+  '.lnk',
+  '.jar',
+  '.msc',
+  '.cpl',
+  '.url',
+  '.sh',
+  '.bash',
+  '.zsh',
+  '.app',
+  '.apk',
+  '.dmg',
+  '.pkg',
+  '.deb',
+  '.rpm',
+  '.msi',
+  '.msp',
+  '.msu',
+  '.vb',
+  '.vbe',
+  '.ws',
+  '.wsc',
+  '.psc1',
+  '.psm1'
 ])
 
 function isTrustedRendererUrl(url: string): boolean {

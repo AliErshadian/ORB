@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { normalize, isAbsolute, dirname, basename, extname } from 'path'
 import { existsSync, statSync, accessSync, constants, mkdirSync } from 'fs'
 import { BrowserWindow } from 'electron'
+import { getOrbWindow } from '../window/orbWindow'
 import { IpcChannels } from '../../shared/ipc'
 import type { FormatId } from '../../shared/formats'
 import { FORMAT_DEFINITIONS } from '../../shared/formats'
@@ -87,6 +88,12 @@ export interface StartConversionPayload {
 }
 
 function broadcast(channel: string, payload: unknown): void {
+  const orb = getOrbWindow()
+  if (orb && !orb.isDestroyed()) {
+    orb.webContents.send(channel, payload)
+    return
+  }
+  // Fallback only if orb window handle is unavailable during early lifecycle.
   for (const win of BrowserWindow.getAllWindows()) {
     if (!win.isDestroyed()) {
       win.webContents.send(channel, payload)

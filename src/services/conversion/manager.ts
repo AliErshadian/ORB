@@ -85,6 +85,20 @@ class ConversionManager extends EventEmitter {
     controller.abort()
     return true
   }
+
+  /** Abort every in-flight conversion (app quit / emergency cleanup). */
+  cancelAll(): number {
+    let count = 0
+    for (const controller of this.abortControllers.values()) {
+      controller.abort()
+      count += 1
+    }
+    return count
+  }
+
+  activeJobCount(): number {
+    return this.abortControllers.size
+  }
 }
 
 export const conversionManager = new ConversionManager()

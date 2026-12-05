@@ -4,6 +4,10 @@ import type { FormatId } from '../../../shared/formats'
 import { isConversionSupported } from '../../recommendation/compatibility'
 import { getSevenZipPath, runSevenZip } from '../engines/sevenZip'
 import {
+  assertSafeArchiveMembers,
+  parseSevenZipTechnicalListing
+} from '../archiveSafety'
+import {
   assertSafeExtractedTree,
   ensureParentDir,
   makeTempDirSafe,
@@ -97,7 +101,37 @@ export const archiveAdapter: ConversionAdapter = {
     try {
       onProgress?.({
         jobId: request.jobId,
-        progress: 0.15,
+        progress: 0.08,
+        stage: 'inspecting',
+        message: 'Inspecting archive'
+      })
+
+      // Preflight listing — reject Zip-Slip / bombs / encryption before writing any files.
+      const listed = await runSevenZip({
+        args: ['l', '-slt', '-y', request.sourcePath],
+        signal,
+        timeoutMs: 60_000
+      })
+      if (listed.cancelled) return fail('Conversion cancelled', 'CANCELLED')
+      if (listed.code !== 0) {
+        return fail(
+          listed.stderr.trim() || listed.stdout.trim() || 'Archive listing failed',
+          'CONVERSION_FAILED'
+        )
+      }
+      try {
+        const members = parseSevenZipTechnicalListing(listed.stdout)
+        assertSafeArchiveMembers(members)
+      } catch (error) {
+        return fail(
+          error instanceof Error ? error.message : 'Unsafe archive contents',
+          'UNSAFE_ARCHIVE'
+        )
+      }
+
+      onProgress?.({
+        jobId: request.jobId,
+        progress: 0.2,
         stage: 'extracting',
         message: 'Extracting archive'
       })
