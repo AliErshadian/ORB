@@ -11,14 +11,18 @@ import { BatchProgressPanel } from './components/panels/BatchProgressPanel'
 import { HistoryPanel } from './components/panels/HistoryPanel'
 import { SettingsPanel } from './components/panels/SettingsPanel'
 import { AboutPanel } from './components/panels/AboutPanel'
+import { RecentFilesPanel } from './components/panels/RecentFilesPanel'
+import { QuickConvertConfirm } from './components/panels/QuickConvertConfirm'
 import { useFileDrop } from './hooks/useFileDrop'
 import { applyLanguage } from './i18n'
 import type { AppSettings, OrbState, ThemeMode } from '@shared/types'
 import { DEFAULT_SETTINGS } from '@shared/types'
 import type { FormatId } from '@shared/formats'
+import type { QuickActionId, QuickConvertProfile } from '@shared/quickConvert'
 import type { FileAnalysis } from '../services/detection/types'
 import { recommendForFiles, type RecommendationResult } from '../services/recommendation'
 import { isConversionSupported } from '../services/recommendation/compatibility'
+import { matchQuickConvertProfile } from '../services/conversion/quickConvertMatch'
 import type {
   AnyConversionSettings,
   ConversionProgress,
@@ -38,6 +42,8 @@ type PanelView =
   | 'history'
   | 'appSettings'
   | 'about'
+  | 'recentFiles'
+  | 'quickConfirm'
   | 'error'
 
 function prefersDark(): boolean {
@@ -64,6 +70,8 @@ export default function App(): JSX.Element {
   const [progress, setProgress] = useState<ConversionProgress | null>(null)
   const [result, setResult] = useState<ConversionResult | null>(null)
   const [batchSnapshot, setBatchSnapshot] = useState<BatchSnapshot | null>(null)
+  const [quickProfile, setQuickProfile] = useState<QuickConvertProfile | null>(null)
+  const [statusToast, setStatusToast] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -155,7 +163,9 @@ export default function App(): JSX.Element {
     setProgress(null)
     setJobId(null)
     setBatchSnapshot(null)
+    setQuickProfile(null)
     setPanel('detection')
+    void window.orb.window.setSize('expanded')
   }, [])
 
   const handleError = useCallback((message: string) => {
@@ -169,6 +179,27 @@ export default function App(): JSX.Element {
     onAnalyzed: handleAnalyzed,
     onError: handleError
   })
+
+  const analyzePaths = useCallback(
+    async (paths: string[]): Promise<FileAnalysis[] | null> => {
+      if (paths.length === 0) return null
+      setOrbState('detecting')
+      setErrorMessage(null)
+      const response = await window.orb.files.analyze(paths)
+      if (!response.ok) {
+        handleError(response.error)
+        return null
+      }
+      if (response.data.length === 0) {
+        handleError(t('errors.generic'))
+        return null
+      }
+      handleAnalyzed(response.data)
+      setOrbState('suggestions')
+      return response.data
+    },
+    [handleAnalyzed, handleError, t]
+  )
 
   const pendingCompact = useRef(false)
 
@@ -190,6 +221,8 @@ export default function App(): JSX.Element {
     setProgress(null)
     setJobId(null)
     setBatchSnapshot(null)
+    setQuickProfile(null)
+    setStatusToast(null)
     setPanel('none')
     setOrbState('idle')
     compactWhenPanelGone()
@@ -207,6 +240,116 @@ export default function App(): JSX.Element {
     setPanel(next)
     void window.orb.window.setSize('expanded')
   }, [])
+
+  const runConversionWithProfile = useCallback(
+    async (file: FileAnalysis, profile: QuickConvertProfile) => {
+      setSelectedFormat(profile.outputFormat)
+      setPanel('progress')
+      setOrbState('converting')
+      setProgress({ jobId: '', progress: 0, stage: 'starting' })
+      const response = await window.orb.conversion.start({
+        sourcePath: file.path,
+        sourceFormat: file.format,
+        outputFormat: profile.outputFormat,
+        settings: profile.settings as AnyConversionSettings
+      })
+      if (!response.ok) {
+        setErrorMessage(response.error)
+        setOrbState('error')
+        setPanel('error')
+        return
+      }
+      setJobId(response.data.jobId)
+      setResult(response.data.result)
+      if (response.data.result.success) {
+        setOrbState('success')
+        setPanel('success')
+      } else if (response.data.result.errorCode !== 'CANCELLED') {
+        setErrorMessage(response.data.result.error ?? t('errors.generic'))
+        setOrbState('error')
+        setPanel('error')
+      }
+    },
+    [t]
+  )
+
+  const startQuickConvert = useCallback(async () => {
+    const picked = await window.orb.dialog.pickFiles()
+    if (!picked.ok) {
+      handleError(picked.error)
+      return
+    }
+    if (picked.data.length === 0) return
+    const files = await analyzePaths(picked.data.slice(0, 1))
+    if (!files || files.length === 0) return
+    const file = files[0]
+    const profilesResult = await window.orb.quickProfile.list(20)
+    const profiles = profilesResult.ok ? profilesResult.data : []
+    const match = matchQuickConvertProfile(file.format, profiles)
+    if (!match) {
+      setStatusToast(t('quickActions.noProfile'))
+      setPanel('recommendations')
+      setOrbState('suggestions')
+      const top = recommendForFiles([file])[0]?.recommendations[0]?.format
+      if (top) setSelectedFormat(top)
+      return
+    }
+    setQuickProfile(match)
+    setSelectedFormat(match.outputFormat)
+    setPanel('quickConfirm')
+  }, [analyzePaths, handleError, t])
+
+  const handleQuickAction = useCallback(
+    async (id: QuickActionId) => {
+      switch (id) {
+        case 'addFiles': {
+          const picked = await window.orb.dialog.pickFiles()
+          if (!picked.ok) {
+            handleError(picked.error)
+            return
+          }
+          if (picked.data.length === 0) return
+          await analyzePaths(picked.data)
+          return
+        }
+        case 'openFolder': {
+          const picked = await window.orb.dialog.pickFolderFiles()
+          if (!picked.ok) {
+            handleError(picked.error)
+            return
+          }
+          if (!picked.data) return
+          if (picked.data.files.length === 0) {
+            setStatusToast(t('quickActions.folderEmpty'))
+            setErrorMessage(t('quickActions.folderEmpty'))
+            setOrbState('error')
+            setPanel('error')
+            return
+          }
+          if (picked.data.truncated) {
+            setStatusToast(t('quickActions.folderTruncated'))
+          }
+          await analyzePaths(picked.data.files)
+          return
+        }
+        case 'history':
+          openOverlayPanel('history')
+          return
+        case 'quickConvert':
+          await startQuickConvert()
+          return
+        case 'recentFiles':
+          openOverlayPanel('recentFiles')
+          return
+        case 'settings':
+          openOverlayPanel('appSettings')
+          return
+        default:
+          return
+      }
+    },
+    [analyzePaths, handleError, openOverlayPanel, startQuickConvert, t]
+  )
 
   const continueFromDetection = useCallback(() => {
     setPanel('recommendations')
@@ -318,6 +461,8 @@ export default function App(): JSX.Element {
         onOpenSettings={() => openOverlayPanel('appSettings')}
         onOpenAbout={() => openOverlayPanel('about')}
         settingsOpen={panel === 'appSettings'}
+        suppressQuickActions={panelOpen}
+        onQuickAction={(id) => void handleQuickAction(id)}
       />
 
       <AnimatePresence
@@ -408,6 +553,33 @@ export default function App(): JSX.Element {
           <HistoryPanel key="history" onClose={clearAll} />
         )}
 
+        {panel === 'recentFiles' && (
+          <RecentFilesPanel
+            key="recentFiles"
+            onClose={clearAll}
+            onSelect={(path) => {
+              void analyzePaths([path])
+            }}
+          />
+        )}
+
+        {panel === 'quickConfirm' && primaryFile && quickProfile && (
+          <QuickConvertConfirm
+            key="quickConfirm"
+            fileName={primaryFile.name}
+            sourceFormat={primaryFile.format}
+            profile={quickProfile}
+            onConfirm={() => {
+              void runConversionWithProfile(primaryFile, quickProfile)
+            }}
+            onChooseFormat={() => {
+              setPanel('recommendations')
+              setOrbState('suggestions')
+            }}
+            onCancel={clearAll}
+          />
+        )}
+
         {panel === 'appSettings' && (
           <SettingsPanel
             key="appSettings"
@@ -421,6 +593,19 @@ export default function App(): JSX.Element {
           <AboutPanel key="about" version={version} onClose={clearAll} />
         )}
       </AnimatePresence>
+
+      {statusToast && panel !== 'error' && (
+        <div className="no-drag absolute top-3 left-1/2 z-40 w-[90%] -translate-x-1/2 rounded-xl border border-cyan-400/20 bg-slate-950/85 px-3 py-2 text-center text-[11px] text-cyan-50 backdrop-blur-md">
+          {statusToast}
+          <button
+            type="button"
+            className="mt-1 block w-full text-[10px] uppercase tracking-wider text-cyan-200/70 hover:text-cyan-100"
+            onClick={() => setStatusToast(null)}
+          >
+            {t('errors.dismiss')}
+          </button>
+        </div>
+      )}
 
       {(panel === 'error' || (errorMessage && orbState === 'error')) && (
         <div className="no-drag absolute bottom-3 left-1/2 z-40 w-[90%] -translate-x-1/2 rounded-xl border border-rose-400/20 bg-rose-950/80 px-3 py-2 text-center text-[11px] text-rose-100 backdrop-blur-md">

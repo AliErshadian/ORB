@@ -139,6 +139,31 @@
     "cancelled": "Conversion cancelled",
     "noCompatible": "No files support the selected output format"
   },
+  "quickActions": {
+    "title": "Quick Actions",
+    "orbLabel": "ORB — click for quick actions",
+    "dismiss": "Dismiss quick actions",
+    "close": "Close",
+    "addFiles": "Add Files",
+    "openFolder": "Folder",
+    "history": "History",
+    "quickConvert": "Quick",
+    "recentFiles": "Recent",
+    "settings": "Settings",
+    "pin": "Pin",
+    "hide": "Hide",
+    "recentTitle": "Recent files",
+    "recentHint": "Re-detect a previously processed file",
+    "recentEmpty": "No recent files yet",
+    "missingFile": "File missing or inaccessible",
+    "confirmTitle": "Quick Convert",
+    "confirmBody": "Convert {{file}} from {{from}} to {{to}} using your last successful profile?",
+    "confirmRun": "Convert now",
+    "chooseFormat": "Choose format",
+    "noProfile": "No compatible Quick Convert profile yet — pick a format.",
+    "folderEmpty": "No supported files in this folder (subfolders are not scanned).",
+    "folderTruncated": "Showing the first 50 supported files in this folder."
+  },
   "common": {
     "auto": "auto",
     "kbps": "kbps"

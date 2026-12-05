@@ -138,6 +138,23 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 - Local Windows builds skip code signing (`signAndEditExecutable: false`) to avoid symlink privilege failures
 - CI script: `npm run ci` (typecheck + tests + build)
 
+## Smart Quick Actions
+
+Click the idle orb to open a glass radial menu (right-click still opens the classic context menu).
+
+| Action | Behavior |
+|--------|----------|
+| **Add Files** | Native multi-file picker → existing detect/analyze workflow |
+| **Open Folder** | Folder picker → **top-level** supported files only (no recursion) |
+| **History** | Existing SQLite history panel |
+| **Quick Convert** | File picker → match latest compatible success profile → confirm → real conversion |
+| **Recent Files** | Re-run detection on recent paths; missing files marked inaccessible |
+| **Settings** | Existing settings panel |
+| **Pin** | Keep the radial menu open (`quickActionsPinned` in settings) |
+| **Hide** | Hide the floating orb window |
+
+Profiles from successful conversions are stored in SQLite (`quick_convert_profiles`). English and Persian labels are localized with RTL support. Drag-and-drop onto the orb still takes priority over opening the menu.
+
 ## Requirements
 
 - Node.js 20+ (22+ recommended)

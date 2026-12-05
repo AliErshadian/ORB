@@ -1,6 +1,6 @@
-import { ipcMain, shell, app, BrowserWindow, dialog } from 'electron'
-import { normalize, isAbsolute, extname } from 'path'
-import { existsSync, statSync } from 'fs'
+import { ipcMain, shell, app, BrowserWindow, dialog, screen } from 'electron'
+import { normalize, isAbsolute, extname, join } from 'path'
+import { existsSync, readdirSync, statSync } from 'fs'
 import { IpcChannels, ALLOWED_INVOKE_CHANNELS } from '../../shared/ipc'
 import { AppSettings, IpcResult, WindowPosition } from '../../shared/types'
 import {
@@ -40,6 +40,8 @@ import {
   handleHistoryDelete,
   handleRecentList
 } from './conversionHandlers'
+import { listQuickConvertProfiles } from '../storage/quickProfileStore'
+import { collectSupportedExtensions } from '../../shared/quickConvert'
 
 function ok<T>(data: T): IpcResult<T> {
   return { ok: true, data }
@@ -310,6 +312,9 @@ export function registerIpcHandlers(): void {
       ) {
         sanitized.resourceUsage = partial.resourceUsage
       }
+      if (typeof partial.quickActionsPinned === 'boolean') {
+        sanitized.quickActionsPinned = partial.quickActionsPinned
+      }
       if (partial.windowPosition === null) {
         sanitized.windowPosition = null
       } else if (partial.windowPosition && typeof partial.windowPosition === 'object') {
@@ -373,6 +378,102 @@ export function registerIpcHandlers(): void {
     const dir = validateDirectoryPath(result.filePaths[0])
     if (!dir) return fail('Invalid directory', 'INVALID_PATH')
     return ok(dir)
+  })
+
+  handle(IpcChannels.DIALOG_PICK_FILES, async (event) => {
+    const win = getSenderWindow(event) ?? getOrbWindow()
+    const extensions = collectSupportedExtensions().map((ext) => ext.replace(/^\./, ''))
+    const options: Electron.OpenDialogOptions = {
+      properties: ['openFile', 'multiSelections'],
+      title: 'Add files to ORB',
+      filters: [
+        { name: 'Supported files', extensions },
+        { name: 'All files', extensions: ['*'] }
+      ]
+    }
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || result.filePaths.length === 0) {
+      return ok<string[]>([])
+    }
+    const paths: string[] = []
+    for (const filePath of result.filePaths.slice(0, 50)) {
+      const valid = validateExistingFilePath(filePath)
+      if (valid) paths.push(valid)
+    }
+    return ok(paths)
+  })
+
+  handle(IpcChannels.DIALOG_PICK_FOLDER_FILES, async (event) => {
+    const win = getSenderWindow(event) ?? getOrbWindow()
+    const options: Electron.OpenDialogOptions = {
+      properties: ['openDirectory'],
+      title: 'Open folder (top-level files only)'
+    }
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || result.filePaths.length === 0) {
+      return ok<{ folderPath: string; files: string[]; truncated: boolean } | null>(null)
+    }
+    const folderPath = validateExistingDirectoryPath(result.filePaths[0])
+    if (!folderPath) return fail('Invalid directory', 'INVALID_PATH')
+
+    const allowed = new Set(collectSupportedExtensions())
+    const maxFiles = 50
+    const files: string[] = []
+    let truncated = false
+    try {
+      const entries = readdirSync(folderPath)
+      for (const name of entries) {
+        if (files.length >= maxFiles) {
+          truncated = true
+          break
+        }
+        const full = join(folderPath, name)
+        let st
+        try {
+          st = statSync(full)
+        } catch {
+          continue
+        }
+        if (!st.isFile()) continue
+        const ext = extname(name).toLowerCase()
+        if (!allowed.has(ext)) continue
+        files.push(full)
+      }
+    } catch (error) {
+      return fail(
+        error instanceof Error ? error.message : 'Failed to read folder',
+        'FOLDER_READ_FAILED'
+      )
+    }
+
+    return ok({
+      folderPath,
+      files,
+      truncated
+    })
+  })
+
+  handle(IpcChannels.QUICK_PROFILE_LIST, (_event, limit) => {
+    const n = typeof limit === 'number' && Number.isFinite(limit) ? Math.round(limit) : 20
+    return ok(listQuickConvertProfiles(n))
+  })
+
+  handle(IpcChannels.WINDOW_GET_WORK_AREA, (event) => {
+    const win = getSenderWindow(event) ?? getOrbWindow()
+    if (!win || win.isDestroyed()) {
+      const work = screen.getPrimaryDisplay().workArea
+      return ok(work)
+    }
+    const bounds = win.getBounds()
+    const display = screen.getDisplayMatching(bounds)
+    return ok({
+      ...display.workArea,
+      windowBounds: bounds
+    })
   })
 
   // --- App ---

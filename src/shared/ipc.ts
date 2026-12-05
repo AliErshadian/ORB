@@ -55,7 +55,13 @@ export const IpcChannels = {
   TRAY_NOTIFY: 'tray:notify',
 
   // Dialogs (Phase 9+)
-  DIALOG_PICK_DIRECTORY: 'dialog:pick-directory'
+  DIALOG_PICK_DIRECTORY: 'dialog:pick-directory',
+  DIALOG_PICK_FILES: 'dialog:pick-files',
+  DIALOG_PICK_FOLDER_FILES: 'dialog:pick-folder-files',
+
+  // Quick Convert profiles (Smart Quick Actions)
+  QUICK_PROFILE_LIST: 'quick-profile:list',
+  WINDOW_GET_WORK_AREA: 'window:get-work-area'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -97,7 +103,11 @@ export const ALLOWED_INVOKE_CHANNELS: ReadonlySet<string> = new Set([
   IpcChannels.HISTORY_DELETE,
   IpcChannels.RECENT_LIST,
   IpcChannels.TRAY_NOTIFY,
-  IpcChannels.DIALOG_PICK_DIRECTORY
+  IpcChannels.DIALOG_PICK_DIRECTORY,
+  IpcChannels.DIALOG_PICK_FILES,
+  IpcChannels.DIALOG_PICK_FOLDER_FILES,
+  IpcChannels.QUICK_PROFILE_LIST,
+  IpcChannels.WINDOW_GET_WORK_AREA
 ])
 
 /** Channels main may push to renderer. */

@@ -33,6 +33,8 @@ export interface AppSettings {
   notificationsEnabled: boolean
   resourceUsage: 'balanced' | 'performance' | 'eco'
   windowPosition: WindowPosition | null
+  /** Keep Quick Actions menu open until dismissed explicitly. */
+  quickActionsPinned: boolean
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -47,7 +49,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   globalShortcut: 'CommandOrControl+Shift+O',
   notificationsEnabled: true,
   resourceUsage: 'balanced',
-  windowPosition: null
+  windowPosition: null,
+  quickActionsPinned: false
 }
 
 export interface OrbWindowBounds {

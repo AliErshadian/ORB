@@ -37,6 +37,7 @@ import {
   touchRecentFile,
   upsertJobRow
 } from '../storage/historyStore'
+import { saveQuickConvertProfile } from '../storage/quickProfileStore'
 import type { HistoryRecord, RecentFileRecord, QueueJob } from '../../shared/jobs'
 
 function ok<T>(data: T): IpcResult<T> {
@@ -135,6 +136,18 @@ function ensureListeners(): void {
         format: job.sourceFormat,
         size: result.sourceSize
       })
+      if (job.status === 'completed' && result.success) {
+        try {
+          saveQuickConvertProfile({
+            sourceCategory: categoryOf(job.sourceFormat),
+            sourceFormat: job.sourceFormat,
+            outputFormat: job.outputFormat,
+            settings: job.settings
+          })
+        } catch {
+          // non-fatal
+        }
+      }
     }
   })
 
@@ -297,6 +310,14 @@ export async function handleConversionStart(
       format: sourceFormat,
       size: result.sourceSize
     })
+    if (result.success) {
+      saveQuickConvertProfile({
+        sourceCategory: categoryOf(sourceFormat),
+        sourceFormat,
+        outputFormat,
+        settings: resolvedSettings as Record<string, unknown>
+      })
+    }
   } catch {
     // non-fatal
   }

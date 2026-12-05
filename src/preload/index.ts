@@ -17,6 +17,7 @@ import type {
   HistoryRecord,
   RecentFileRecord
 } from '../shared/jobs'
+import type { QuickConvertProfile } from '../shared/quickConvert'
 
 function assertInvokeChannel(channel: string): void {
   if (!ALLOWED_INVOKE_CHANNELS.has(channel)) {
@@ -48,6 +49,9 @@ export interface OrbApi {
     setAlwaysOnTop: (enabled: boolean) => Promise<IpcResult<boolean>>
     startDrag: () => Promise<IpcResult<boolean>>
     endDrag: () => Promise<IpcResult<boolean>>
+    getWorkArea: () => Promise<
+      IpcResult<Electron.Rectangle & { windowBounds?: Electron.Rectangle }>
+    >
   }
   settings: {
     get: () => Promise<IpcResult<AppSettings>>
@@ -106,6 +110,13 @@ export interface OrbApi {
   }
   dialog: {
     pickDirectory: () => Promise<IpcResult<string | null>>
+    pickFiles: () => Promise<IpcResult<string[]>>
+    pickFolderFiles: () => Promise<
+      IpcResult<{ folderPath: string; files: string[]; truncated: boolean } | null>
+    >
+  }
+  quickProfile: {
+    list: (limit?: number) => Promise<IpcResult<QuickConvertProfile[]>>
   }
   notify: (title: string, body: string) => Promise<IpcResult<boolean>>
   on: (channel: string, listener: (...args: unknown[]) => void) => () => void
@@ -123,7 +134,8 @@ const api: OrbApi = {
     resetPosition: () => invoke(IpcChannels.WINDOW_RESET_POSITION),
     setAlwaysOnTop: (enabled) => invoke(IpcChannels.WINDOW_SET_ALWAYS_ON_TOP, enabled),
     startDrag: () => invoke(IpcChannels.WINDOW_START_DRAG),
-    endDrag: () => invoke(IpcChannels.WINDOW_END_DRAG)
+    endDrag: () => invoke(IpcChannels.WINDOW_END_DRAG),
+    getWorkArea: () => invoke(IpcChannels.WINDOW_GET_WORK_AREA)
   },
   settings: {
     get: () => invoke(IpcChannels.SETTINGS_GET),
@@ -168,7 +180,12 @@ const api: OrbApi = {
     list: (limit) => invoke(IpcChannels.RECENT_LIST, limit)
   },
   dialog: {
-    pickDirectory: () => invoke(IpcChannels.DIALOG_PICK_DIRECTORY)
+    pickDirectory: () => invoke(IpcChannels.DIALOG_PICK_DIRECTORY),
+    pickFiles: () => invoke(IpcChannels.DIALOG_PICK_FILES),
+    pickFolderFiles: () => invoke(IpcChannels.DIALOG_PICK_FOLDER_FILES)
+  },
+  quickProfile: {
+    list: (limit) => invoke(IpcChannels.QUICK_PROFILE_LIST, limit)
   },
   notify: (title, body) => invoke(IpcChannels.TRAY_NOTIFY, { title, body }),
   on: (channel, listener) => {

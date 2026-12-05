@@ -161,9 +161,19 @@ export async function initDatabase(): Promise<SqlDatabase> {
       last_used_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS quick_convert_profiles (
+      id TEXT PRIMARY KEY,
+      source_category TEXT NOT NULL,
+      source_format TEXT NOT NULL,
+      output_format TEXT NOT NULL,
+      settings_json TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_history_created ON conversion_history(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_jobs_status ON conversion_jobs(status);
     CREATE INDEX IF NOT EXISTS idx_recent_last_used ON recent_files(last_used_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_quick_profiles_created ON quick_convert_profiles(created_at DESC);
   `)
 
   seedDefaultSettings()
