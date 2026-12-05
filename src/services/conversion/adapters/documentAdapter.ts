@@ -270,11 +270,11 @@ async function runNative(
     return
   }
   if (sourceFormat === 'xlsx' && outputFormat === 'csv') {
-    xlsxToCsv(sourcePath, outputPath)
+    await xlsxToCsv(sourcePath, outputPath)
     return
   }
   if (sourceFormat === 'csv' && outputFormat === 'xlsx') {
-    csvToXlsx(sourcePath, outputPath)
+    await csvToXlsx(sourcePath, outputPath)
     return
   }
   if (sourceFormat === 'csv' && outputFormat === 'txt') {

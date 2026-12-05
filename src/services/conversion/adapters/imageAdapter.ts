@@ -41,8 +41,14 @@ function asImageSettings(raw: ConversionRequest['settings']): ImageConversionSet
       1,
       100
     ),
-    width: typeof s.width === 'number' && s.width > 0 ? Math.round(s.width) : undefined,
-    height: typeof s.height === 'number' && s.height > 0 ? Math.round(s.height) : undefined,
+    width:
+      typeof s.width === 'number' && Number.isFinite(s.width) && s.width > 0
+        ? clamp(Math.round(s.width), 1, 8192)
+        : undefined,
+    height:
+      typeof s.height === 'number' && Number.isFinite(s.height) && s.height > 0
+        ? clamp(Math.round(s.height), 1, 8192)
+        : undefined,
     keepAspectRatio: s.keepAspectRatio ?? true,
     preserveTransparency: s.preserveTransparency ?? true,
     stripMetadata: s.stripMetadata ?? false,

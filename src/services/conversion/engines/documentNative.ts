@@ -4,18 +4,45 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  renameSync
+  renameSync,
+  statSync
 } from 'fs'
 import { basename, dirname, extname, join } from 'path'
 import { tmpdir } from 'os'
 import { mkdtempSync } from 'fs'
 import JSZip from 'jszip'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import * as XLSX from 'xlsx'
+import ExcelJS from 'exceljs-hardened'
 import { uniqueOutputPath } from '../pathUtils'
+
+/** Hard caps for untrusted spreadsheet inputs (bytes / cells). */
+export const WORKBOOK_MAX_BYTES = 32 * 1024 * 1024
+export const WORKBOOK_MAX_ROWS = 100_000
+export const WORKBOOK_MAX_COLS = 512
+
+function assertWorkbookFileSize(sourcePath: string): void {
+  const size = statSync(sourcePath).size
+  if (size > WORKBOOK_MAX_BYTES) {
+    throw new Error(
+      `Spreadsheet exceeds size limit (${WORKBOOK_MAX_BYTES} bytes)`
+    )
+  }
+}
+
+function assertSheetBounds(sheet: ExcelJS.Worksheet): void {
+  const rowCount = sheet.rowCount || 0
+  const colCount = sheet.columnCount || 0
+  if (rowCount > WORKBOOK_MAX_ROWS) {
+    throw new Error(`Spreadsheet exceeds row limit (${WORKBOOK_MAX_ROWS})`)
+  }
+  if (colCount > WORKBOOK_MAX_COLS) {
+    throw new Error(`Spreadsheet exceeds column limit (${WORKBOOK_MAX_COLS})`)
+  }
+}
 
 /** Extract plain text from a DOCX (Office Open XML) file. */
 export async function extractDocxText(filePath: string): Promise<string> {
+  assertWorkbookFileSize(filePath)
   const buffer = readFileSync(filePath)
   const zip = await JSZip.loadAsync(buffer)
   const documentXml = await zip.file('word/document.xml')?.async('string')
@@ -170,20 +197,48 @@ export async function renderPdfPages(
   return outputs
 }
 
-/** Convert XLSX → CSV (first sheet). */
-export function xlsxToCsv(sourcePath: string, outputPath: string): void {
-  const workbook = XLSX.readFile(sourcePath, { cellDates: true })
-  const sheetName = workbook.SheetNames[0]
-  if (!sheetName) throw new Error('Workbook has no sheets')
-  const sheet = workbook.Sheets[sheetName]
-  const csv = XLSX.utils.sheet_to_csv(sheet)
-  writeFileSync(outputPath, csv, 'utf8')
+/** Convert XLSX → CSV (first sheet) via exceljs-hardened. */
+export async function xlsxToCsv(sourcePath: string, outputPath: string): Promise<void> {
+  assertWorkbookFileSize(sourcePath)
+  const workbook = new ExcelJS.Workbook()
+  await workbook.xlsx.readFile(sourcePath)
+  const sheet = workbook.worksheets[0]
+  if (!sheet) throw new Error('Workbook has no sheets')
+  assertSheetBounds(sheet)
+
+  const lines: string[] = []
+  sheet.eachRow({ includeEmpty: false }, (row) => {
+    const values = Array.isArray(row.values) ? row.values.slice(1) : []
+    lines.push(
+      values
+        .map((cell) => {
+          const text =
+            cell == null
+              ? ''
+              : typeof cell === 'object' && cell !== null && 'text' in cell
+                ? String((cell as { text: unknown }).text ?? '')
+                : String(cell)
+          if (/[",\n\r]/.test(text)) {
+            return `"${text.replace(/"/g, '""')}"`
+          }
+          return text
+        })
+        .join(',')
+    )
+  })
+  writeFileSync(outputPath, `${lines.join('\n')}\n`, 'utf8')
 }
 
-/** Convert CSV → XLSX. */
-export function csvToXlsx(sourcePath: string, outputPath: string): void {
-  const workbook = XLSX.readFile(sourcePath, { type: 'file', raw: false })
-  XLSX.writeFile(workbook, outputPath, { bookType: 'xlsx' })
+/** Convert CSV → XLSX via exceljs-hardened. */
+export async function csvToXlsx(sourcePath: string, outputPath: string): Promise<void> {
+  assertWorkbookFileSize(sourcePath)
+  const workbook = new ExcelJS.Workbook()
+  // csv.readFile creates a worksheet from the CSV content
+  await workbook.csv.readFile(sourcePath)
+  const sheet = workbook.worksheets[0]
+  if (!sheet) throw new Error('CSV produced no worksheet')
+  assertSheetBounds(sheet)
+  await workbook.xlsx.writeFile(outputPath)
 }
 
 /** CSV → TXT (copy with normalization). */

@@ -5,11 +5,11 @@
 
 ## Summary
 
-The application implements a solid Electron hardening baseline and avoids shell-interpolated process execution. Residual High risks are primarily **dependency CVEs** and residual local-file attack surface.
+The application implements a solid Electron hardening baseline and avoids shell-interpolated process execution. Phase 3 cleared production **High** dependency CVEs for `sharp` and `xlsx`, and the **Moderate** `i18next` advisory. Residual risk is primarily **local untrusted-file parsers**, transitive Moderate `minimatch` under `exceljs-hardened`, and Electron/builder tooling advisories outside the shipped app dependency set.
 
-Follow-up from the dedicated [security architecture audit](c13be60e-2267-4191-ac1d-017e29e190c1) closed the packaged-renderer-URL hole, LibreOffice output selection (already fixed earlier), archive file-count/symlink guards, IPC sender authentication, and dangerous `shell.openPath` extensions.
+Follow-up from the dedicated [security architecture audit](c13be60e-2267-4191-ac1d-017e29e190c1) closed the packaged-renderer-URL hole, LibreOffice output selection (already fixed earlier), archive file-count/symlink guards, IPC sender authentication, and dangerous `shell.openPath` extensions. Phase 3 details: `SECURITY_REMEDIATION_REPORT.md`.
 
-**Overall security posture:** Suitable for **beta** if users treat local files as the trust boundary. Not sufficient for “hostile file corpus / untrusted archive” production without dependency upgrades and deeper archive/document fuzzing.
+**Overall security posture:** Suitable for **closed Windows beta** if users treat local files as the trust boundary. Not sufficient for hostile-file / multi-OS public production without signing, fuzzing, and remaining transitive/runtime upgrades.
 
 ---
 
@@ -51,25 +51,30 @@ Follow-up from the dedicated [security architecture audit](c13be60e-2267-4191-ac
 ## Findings
 
 ### S-SEC-01 — High dependency: `sharp`
-- **Severity:** High  
+- **Severity:** High (pre-fix)  
 - **Module:** `sharp` / image conversion  
-- **Evidence:** `npm audit --omit=dev` reports High advisories (libvips / libheif / librsvg CVEs). Fix suggests `sharp@0.35.6` (breaking).  
-- **Reproduction:** `npm audit --omit=dev`  
-- **Recommended fix:** Upgrade `sharp` in a dedicated PR; re-run image integration tests and Windows pack.  
-- **Fixed?** No.
+- **Evidence:** GHSA-f88m-g3jw-g9cj, GHSA-rgj7-g3m4-5g8c, GHSA-wq5f-xc86-pv6w on `0.33.5`.  
+- **Fix applied:** Upgraded to `sharp@0.35.6`; image integration suite expanded and green.  
+- **Fixed?** Yes (confirmed absent from `npm audit --omit=dev`).
 
 ### S-SEC-02 — High dependency: `xlsx` (SheetJS community)
-- **Severity:** High  
+- **Severity:** High (pre-fix)  
 - **Module:** document adapter CSV/XLSX  
-- **Evidence:** `npm audit` — prototype pollution + ReDoS; **no fix available** for current package line.  
-- **Recommended fix:** Isolate parsing in a worker with strict size limits; or replace with a maintained parser; never feed untrusted XLSX without limits.  
+- **Evidence:** GHSA-4r6h-8v6p-xvw6 / CVE-2023-30533; unmaintained npm line.  
+- **Fix applied:** Removed `xlsx`; CSV↔XLSX via `exceljs-hardened@5.1.1` with 32 MiB / 100k row / 512 col caps.  
+- **Fixed?** Yes for `xlsx` advisory (package removed). Residual Moderate `minimatch` under exceljs/archiver remains (S-SEC-01b).
+
+### S-SEC-01b — Moderate transitive: `minimatch` via `exceljs-hardened`
+- **Severity:** Medium  
+- **Evidence:** `npm audit --omit=dev` — GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 (4 Moderate).  
+- **Recommended fix:** Wait for exceljs-hardened/archiver bump; do **not** `audit fix --force` (downgrades exceljs).  
 - **Fixed?** No.
 
 ### S-SEC-03 — Moderate dependency: `i18next`
-- **Severity:** Medium  
-- **Evidence:** GHSA deepExtend DoS; fix wants major bump.  
-- **Recommended fix:** Plan upgrade to patched major; regression-test EN/FA.  
-- **Fixed?** No.
+- **Severity:** Medium (pre-fix)  
+- **Evidence:** GHSA-6jcc-5g8w-32mx / CVE-2026-63402.  
+- **Fix applied:** `i18next@26.3.4`; locale parity tests pass.  
+- **Fixed?** Yes.
 
 ### S-SEC-04 — Archive Zip-Slip / extraction bomb (was High)
 - **Severity:** High (pre-fix) → mitigated  
@@ -172,4 +177,4 @@ Follow-up from the dedicated [security architecture audit](c13be60e-2267-4191-ac
 
 ## Residual risk statement
 
-Even with Electron hardening, **ORB processes user-selected local files with native codecs and parsers**. Untrusted files remain an application-level risk (Sharp/XLSX/FFmpeg/LibreOffice). Production hardening must include dependency updates, size limits, and hostile-corpus testing—not Electron flags alone.
+Even with Electron hardening and Phase 3 dependency remediation, **ORB processes user-selected local files with native codecs and parsers**. Untrusted files remain an application-level risk (Sharp / exceljs-hardened / FFmpeg / LibreOffice). Further production hardening should include hostile-corpus fuzzing, code signing, Electron major upgrades, and clearing the residual Moderate `minimatch` transitive chain—not Electron flags alone.
