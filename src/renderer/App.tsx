@@ -1,0 +1,439 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
+import { Orb } from './components/Orb/Orb'
+import { DetectionPanel } from './components/panels/DetectionPanel'
+import { RecommendationPanel } from './components/panels/RecommendationPanel'
+import { ConversionSettingsPanel } from './components/panels/ConversionSettingsPanel'
+import { ProgressPanel } from './components/panels/ProgressPanel'
+import { SuccessPanel } from './components/panels/SuccessPanel'
+import { BatchProgressPanel } from './components/panels/BatchProgressPanel'
+import { HistoryPanel } from './components/panels/HistoryPanel'
+import { SettingsPanel } from './components/panels/SettingsPanel'
+import { AboutPanel } from './components/panels/AboutPanel'
+import { useFileDrop } from './hooks/useFileDrop'
+import { applyLanguage } from './i18n'
+import type { AppSettings, OrbState, ThemeMode } from '@shared/types'
+import { DEFAULT_SETTINGS } from '@shared/types'
+import type { FormatId } from '@shared/formats'
+import type { FileAnalysis } from '../services/detection/types'
+import { recommendForFiles, type RecommendationResult } from '../services/recommendation'
+import { isConversionSupported } from '../services/recommendation/compatibility'
+import type {
+  AnyConversionSettings,
+  ConversionProgress,
+  ConversionResult
+} from '../services/conversion/types'
+import type { BatchSnapshot } from '@shared/jobs'
+import { IpcChannels } from '@shared/ipc'
+
+type PanelView =
+  | 'none'
+  | 'detection'
+  | 'recommendations'
+  | 'settings'
+  | 'progress'
+  | 'batch'
+  | 'success'
+  | 'history'
+  | 'appSettings'
+  | 'about'
+  | 'error'
+
+function prefersDark(): boolean {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+function applyThemeClass(theme: ThemeMode): void {
+  const dark = theme === 'dark' || (theme === 'system' && prefersDark())
+  document.documentElement.classList.toggle('dark', dark)
+  document.documentElement.classList.toggle('theme-light', !dark)
+}
+
+export default function App(): JSX.Element {
+  const { t } = useTranslation()
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
+  const [orbState, setOrbState] = useState<OrbState>('idle')
+  const [ready, setReady] = useState(false)
+  const [version, setVersion] = useState('0.1.0')
+  const [analyzedFiles, setAnalyzedFiles] = useState<FileAnalysis[]>([])
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [panel, setPanel] = useState<PanelView>('none')
+  const [selectedFormat, setSelectedFormat] = useState<FormatId | null>(null)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [progress, setProgress] = useState<ConversionProgress | null>(null)
+  const [result, setResult] = useState<ConversionResult | null>(null)
+  const [batchSnapshot, setBatchSnapshot] = useState<BatchSnapshot | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function bootstrap(): Promise<void> {
+      try {
+        const [settingsResult, versionResult] = await Promise.all([
+          window.orb.settings.get(),
+          window.orb.app.getVersion()
+        ])
+        if (cancelled) return
+        if (settingsResult.ok) {
+          setSettings(settingsResult.data)
+          await applyLanguage(settingsResult.data.language)
+          applyThemeClass(settingsResult.data.theme)
+        }
+        if (versionResult.ok) setVersion(versionResult.data)
+      } catch (error) {
+        console.error('[ORB] Failed to bootstrap settings:', error)
+      } finally {
+        if (!cancelled) setReady(true)
+      }
+    }
+
+    void bootstrap()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    void applyLanguage(settings.language)
+    applyThemeClass(settings.theme)
+
+    if (settings.theme !== 'system') return
+
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (): void => applyThemeClass('system')
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [settings.theme, settings.language])
+
+  useEffect(() => {
+    const offProgress = window.orb.on(IpcChannels.CONVERSION_PROGRESS, (...args) => {
+      setProgress(args[0] as ConversionProgress)
+    })
+    const offComplete = window.orb.on(IpcChannels.CONVERSION_COMPLETE, (...args) => {
+      if (panel === 'batch') return
+      const complete = args[0] as ConversionResult
+      setResult(complete)
+      setOrbState('success')
+      setPanel('success')
+    })
+    const offError = window.orb.on(IpcChannels.CONVERSION_ERROR, (...args) => {
+      if (panel === 'batch') return
+      const failed = args[0] as ConversionResult
+      if (failed.errorCode === 'CANCELLED') {
+        setErrorMessage(t('errors.cancelled'))
+      } else {
+        setErrorMessage(failed.error ?? t('errors.generic'))
+      }
+      setOrbState('error')
+      setPanel('error')
+    })
+    const offQueue = window.orb.on(IpcChannels.CONVERSION_QUEUE_UPDATE, (...args) => {
+      setBatchSnapshot(args[0] as BatchSnapshot)
+    })
+    return () => {
+      offProgress()
+      offComplete()
+      offError()
+      offQueue()
+    }
+  }, [panel, t])
+
+  const recommendations: RecommendationResult[] = useMemo(
+    () => (analyzedFiles.length > 0 ? recommendForFiles(analyzedFiles) : []),
+    [analyzedFiles]
+  )
+
+  const primaryFile = analyzedFiles[0]
+  const isBatch = analyzedFiles.length > 1
+
+  const handleAnalyzed = useCallback((files: FileAnalysis[]) => {
+    setAnalyzedFiles(files)
+    setErrorMessage(null)
+    setSelectedFormat(null)
+    setResult(null)
+    setProgress(null)
+    setJobId(null)
+    setBatchSnapshot(null)
+    setPanel('detection')
+  }, [])
+
+  const handleError = useCallback((message: string) => {
+    setErrorMessage(message)
+    setAnalyzedFiles([])
+    setPanel('error')
+  }, [])
+
+  const drop = useFileDrop({
+    onStateChange: setOrbState,
+    onAnalyzed: handleAnalyzed,
+    onError: handleError
+  })
+
+  const pendingCompact = useRef(false)
+
+  const compactWhenPanelGone = useCallback(() => {
+    pendingCompact.current = true
+    // Fallback if there is no exit animation / onExitComplete does not fire.
+    window.setTimeout(() => {
+      if (!pendingCompact.current) return
+      pendingCompact.current = false
+      void window.orb.window.setSize('compact')
+    }, 220)
+  }, [])
+
+  const returnToOrb = useCallback(() => {
+    setAnalyzedFiles([])
+    setErrorMessage(null)
+    setSelectedFormat(null)
+    setResult(null)
+    setProgress(null)
+    setJobId(null)
+    setBatchSnapshot(null)
+    setPanel('none')
+    setOrbState('idle')
+    compactWhenPanelGone()
+  }, [compactWhenPanelGone])
+
+  const clearAll = returnToOrb
+
+  const closeSettings = useCallback(() => {
+    setPanel('none')
+    setOrbState('idle')
+    compactWhenPanelGone()
+  }, [compactWhenPanelGone])
+
+  const openOverlayPanel = useCallback((next: PanelView) => {
+    setPanel(next)
+    void window.orb.window.setSize('expanded')
+  }, [])
+
+  const continueFromDetection = useCallback(() => {
+    setPanel('recommendations')
+    setOrbState('suggestions')
+    const top = recommendations[0]?.recommendations[0]?.format
+    if (top) setSelectedFormat(top)
+  }, [recommendations])
+
+  const openSettingsForFormat = useCallback((format: FormatId) => {
+    setSelectedFormat(format)
+    setPanel('settings')
+  }, [])
+
+  const startConversion = useCallback(
+    async (conversionSettings: AnyConversionSettings) => {
+      if (!primaryFile || !selectedFormat) return
+      setErrorMessage(null)
+
+      if (isBatch) {
+        const items = analyzedFiles
+          .filter((file) => isConversionSupported(file.format, selectedFormat))
+          .map((file) => ({
+            sourcePath: file.path,
+            sourceName: file.name,
+            sourceFormat: file.format,
+            outputFormat: selectedFormat,
+            settings: conversionSettings as Record<string, unknown>
+          }))
+
+        if (items.length === 0) {
+          setErrorMessage(t('errors.noCompatible'))
+          setOrbState('error')
+          setPanel('error')
+          return
+        }
+
+        setPanel('batch')
+        setOrbState('converting')
+        const response = await window.orb.conversion.startBatch({ items })
+        if (!response.ok) {
+          setErrorMessage(response.error)
+          setOrbState('error')
+          setPanel('error')
+          return
+        }
+        setBatchSnapshot(response.data)
+        return
+      }
+
+      setPanel('progress')
+      setOrbState('converting')
+      setProgress({ jobId: '', progress: 0, stage: 'starting' })
+
+      const response = await window.orb.conversion.start({
+        sourcePath: primaryFile.path,
+        sourceFormat: primaryFile.format,
+        outputFormat: selectedFormat,
+        settings: conversionSettings
+      })
+
+      if (!response.ok) {
+        setErrorMessage(response.error)
+        setOrbState('error')
+        setPanel('error')
+        return
+      }
+
+      setJobId(response.data.jobId)
+      setResult(response.data.result)
+
+      if (response.data.result.success) {
+        setOrbState('success')
+        setPanel('success')
+      } else if (response.data.result.errorCode !== 'CANCELLED') {
+        setErrorMessage(response.data.result.error ?? t('errors.generic'))
+        setOrbState('error')
+        setPanel('error')
+      }
+    },
+    [analyzedFiles, isBatch, primaryFile, selectedFormat, t]
+  )
+
+  const cancelConversion = useCallback(async () => {
+    if (jobId) await window.orb.conversion.cancel(jobId)
+  }, [jobId])
+
+  if (!ready) {
+    return <div className="w-full h-full bg-transparent" />
+  }
+
+  const panelOpen = panel !== 'none'
+
+  return (
+    <div
+      className="no-drag relative flex h-full w-full items-center justify-center bg-transparent"
+      onDragEnter={drop.onDragEnter}
+      onDragOver={drop.onDragOver}
+      onDragLeave={drop.onDragLeave}
+      onDrop={drop.onDrop}
+    >
+      <Orb
+        state={orbState}
+        settings={settings}
+        version={version}
+        onStateChange={setOrbState}
+        onSettingsChange={setSettings}
+        compact={!panelOpen}
+        onOpenHistory={() => openOverlayPanel('history')}
+        onOpenSettings={() => openOverlayPanel('appSettings')}
+        onOpenAbout={() => openOverlayPanel('about')}
+        settingsOpen={panel === 'appSettings'}
+      />
+
+      <AnimatePresence
+        mode="wait"
+        onExitComplete={() => {
+          if (!pendingCompact.current) return
+          pendingCompact.current = false
+          void window.orb.window.setSize('compact')
+        }}
+      >
+        {panel === 'detection' && analyzedFiles.length > 0 && (
+          <DetectionPanel
+            key="detection"
+            files={analyzedFiles}
+            onClear={clearAll}
+            onContinue={continueFromDetection}
+          />
+        )}
+
+        {panel === 'recommendations' && recommendations.length > 0 && (
+          <RecommendationPanel
+            key="recommendations"
+            results={recommendations}
+            selectedFormat={selectedFormat}
+            onSelect={openSettingsForFormat}
+            onBack={() => setPanel('detection')}
+            onClear={clearAll}
+          />
+        )}
+
+        {panel === 'settings' && primaryFile && selectedFormat && (
+          <ConversionSettingsPanel
+            key="settings"
+            file={primaryFile}
+            outputFormat={selectedFormat}
+            defaultQuality={settings.defaultQuality}
+            onBack={() => setPanel('recommendations')}
+            onClear={clearAll}
+            onStart={startConversion}
+          />
+        )}
+
+        {panel === 'progress' && primaryFile && (
+          <ProgressPanel
+            key="progress"
+            fileName={primaryFile.name}
+            progress={progress?.progress ?? 0}
+            stage={progress?.stage ?? 'working'}
+            onCancel={cancelConversion}
+          />
+        )}
+
+        {panel === 'batch' && batchSnapshot && (
+          <BatchProgressPanel
+            key="batch"
+            snapshot={batchSnapshot}
+            onPause={() => void window.orb.conversion.pause()}
+            onResume={() => void window.orb.conversion.resume()}
+            onCancelBatch={() => void window.orb.conversion.cancelBatch()}
+            onRetryFailed={() =>
+              void window.orb.conversion.retryFailed(batchSnapshot.batchId ?? undefined)
+            }
+            onDone={clearAll}
+          />
+        )}
+
+        {panel === 'success' && primaryFile && result?.success && result.outputPath && (
+          <SuccessPanel
+            key="success"
+            fileName={primaryFile.name}
+            result={result}
+            onOpenFile={() => {
+              if (result.outputPath) void window.orb.app.openPath(result.outputPath)
+            }}
+            onOpenFolder={() => {
+              if (result.outputPath) void window.orb.app.showItemInFolder(result.outputPath)
+            }}
+            onConvertAgain={() => {
+              setResult(null)
+              setPanel('recommendations')
+              setOrbState('suggestions')
+            }}
+            onClear={clearAll}
+          />
+        )}
+
+        {panel === 'history' && (
+          <HistoryPanel key="history" onClose={clearAll} />
+        )}
+
+        {panel === 'appSettings' && (
+          <SettingsPanel
+            key="appSettings"
+            settings={settings}
+            onChange={setSettings}
+            onClose={closeSettings}
+          />
+        )}
+
+        {panel === 'about' && (
+          <AboutPanel key="about" version={version} onClose={clearAll} />
+        )}
+      </AnimatePresence>
+
+      {(panel === 'error' || (errorMessage && orbState === 'error')) && (
+        <div className="no-drag absolute bottom-3 left-1/2 z-40 w-[90%] -translate-x-1/2 rounded-xl border border-rose-400/20 bg-rose-950/80 px-3 py-2 text-center text-[11px] text-rose-100 backdrop-blur-md">
+          {errorMessage ?? t('errors.generic')}
+          <button
+            type="button"
+            className="mt-1 block w-full text-[10px] uppercase tracking-wider text-rose-200/70 hover:text-rose-100"
+            onClick={clearAll}
+          >
+            {t('errors.dismiss')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

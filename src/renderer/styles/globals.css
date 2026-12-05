@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --orb-blue: #3b82f6;
+  --orb-cyan: #22d3ee;
+  --orb-purple: #a855f7;
+  --orb-indigo: #6366f1;
+  --orb-bg: transparent;
+  --panel-bg: rgba(2, 6, 23, 0.9);
+  --panel-border: rgba(255, 255, 255, 0.1);
+  --panel-text: #e2e8f0;
+  --panel-muted: #94a3b8;
+  --field-bg: rgba(15, 23, 42, 0.85);
+  --field-border: rgba(255, 255, 255, 0.1);
+}
+
+html.theme-light {
+  --panel-bg: rgba(248, 250, 252, 0.94);
+  --panel-border: rgba(15, 23, 42, 0.12);
+  --panel-text: #0f172a;
+  --panel-muted: #64748b;
+  --field-bg: rgba(255, 255, 255, 0.92);
+  --field-border: rgba(15, 23, 42, 0.14);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  font-family: 'Segoe UI', Inter, system-ui, sans-serif;
+  color: var(--panel-text);
+}
+
+body.font-persian {
+  font-family: Tahoma, 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Draggable region for the floating window */
+.drag-region {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-lg px-2 py-1.5 text-xs outline-none;
+    background: var(--field-bg);
+    border: 1px solid var(--field-border);
+    color: var(--panel-text);
+  }
+
+  .field:focus {
+    border-color: rgba(34, 211, 238, 0.45);
+  }
+
+  .light-panel {
+    background: var(--panel-bg) !important;
+    border-color: var(--panel-border) !important;
+    color: var(--panel-text);
+  }
+
+  html.theme-light .light-panel {
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+  }
+
+  html.theme-light .light-panel .text-slate-50,
+  html.theme-light .light-panel .text-slate-100,
+  html.theme-light .light-panel .text-slate-200 {
+    color: #0f172a !important;
+  }
+
+  html.theme-light .light-panel .text-slate-300,
+  html.theme-light .light-panel .text-slate-400,
+  html.theme-light .light-panel .text-slate-500 {
+    color: #64748b !important;
+  }
+
+  html.theme-light .light-panel .bg-white\/5,
+  html.theme-light .light-panel .bg-slate-900\/80 {
+    background-color: rgba(15, 23, 42, 0.04) !important;
+  }
+
+  html.theme-light .light-panel .border-white\/5,
+  html.theme-light .light-panel .border-white\/10 {
+    border-color: rgba(15, 23, 42, 0.1) !important;
+  }
+
+  html.theme-light .light-panel .hover\:bg-white\/5:hover {
+    background-color: rgba(15, 23, 42, 0.06) !important;
+  }
+}
+
+/* Custom context menu reset */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+html.theme-light ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+}

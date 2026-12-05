@@ -1,0 +1,146 @@
+{
+  "app": {
+    "name": "ORB Converter",
+    "tagline": "Floating file conversion assistant"
+  },
+  "menu": {
+    "hide": "Hide ORB",
+    "resetPosition": "Reset Position",
+    "enableAlwaysOnTop": "Enable Always on Top",
+    "disableAlwaysOnTop": "Disable Always on Top",
+    "history": "History",
+    "settings": "Settings",
+    "about": "About",
+    "quit": "Quit"
+  },
+  "detection": {
+    "title": "Detected",
+    "clear": "Clear",
+    "continue": "Continue",
+    "mismatch": "Extension mismatch — trusted file signature.",
+    "files": "{{count}} files"
+  },
+  "recommendations": {
+    "title": "Convert to",
+    "detectedAs": "Detected as {{format}}",
+    "back": "Back",
+    "clear": "Clear",
+    "configure": "Configure {{format}}",
+    "selectFormat": "Select a format",
+    "unsupported": "No supported conversions for this file type yet.",
+    "top": "top"
+  },
+  "settingsPanel": {
+    "title": "Settings",
+    "conversion": "Conversion settings",
+    "start": "Start conversion",
+    "quality": "Quality",
+    "width": "Width",
+    "height": "Height",
+    "preserveTransparency": "Preserve transparency when supported",
+    "stripMetadata": "Strip metadata",
+    "bitrate": "Bitrate",
+    "sampleRate": "Sample rate",
+    "channels": "Channels",
+    "stereo": "Stereo",
+    "mono": "Mono",
+    "videoBitrate": "Video bitrate",
+    "audioBitrate": "Audio bitrate",
+    "fps": "FPS (optional)",
+    "pageScale": "Page scale",
+    "maxPages": "Max pages",
+    "compression": "Compression level",
+    "officeHint": "Office formats use LibreOffice when installed. Text/PDF/CSV/XLSX paths run natively."
+  },
+  "progress": {
+    "title": "Converting",
+    "cancel": "Cancel"
+  },
+  "batch": {
+    "title": "Batch",
+    "done": "{{completed}}/{{total}} done",
+    "failed": "{{count}} failed",
+    "paused": "Paused",
+    "pause": "Pause queue",
+    "resume": "Resume queue",
+    "cancelAll": "Cancel all",
+    "retryFailed": "Retry failed",
+    "finished": "Done"
+  },
+  "success": {
+    "title": "Success",
+    "output": "Output",
+    "change": "Change",
+    "openFile": "Open file",
+    "openFolder": "Open folder",
+    "convertAgain": "Convert again",
+    "done": "Done"
+  },
+  "history": {
+    "title": "History",
+    "subtitle": "Recent conversions",
+    "refresh": "Refresh",
+    "close": "Close",
+    "loading": "Loading…",
+    "empty": "No conversions yet",
+    "open": "Open",
+    "folder": "Folder",
+    "delete": "Delete",
+    "clear": "Clear history"
+  },
+  "appSettings": {
+    "title": "Settings",
+    "general": "General",
+    "appearance": "Appearance",
+    "conversion": "Conversion",
+    "system": "System",
+    "language": "Language",
+    "theme": "Theme",
+    "themeDark": "Dark",
+    "themeLight": "Light",
+    "themeSystem": "System",
+    "langEn": "English",
+    "langFa": "Persian",
+    "alwaysOnTop": "Always on top",
+    "startWithSystem": "Start with system",
+    "notifications": "Notifications",
+    "orbSize": "Orb size",
+    "animationIntensity": "Animation intensity",
+    "intensityLow": "Low",
+    "intensityMedium": "Medium",
+    "intensityHigh": "High",
+    "defaultQuality": "Default quality",
+    "defaultOutput": "Default output folder",
+    "browse": "Browse",
+    "clearPath": "Clear",
+    "shortcut": "Global shortcut",
+    "resourceUsage": "Resource usage",
+    "resourceBalanced": "Balanced",
+    "resourcePerformance": "Performance",
+    "resourceEco": "Eco",
+    "resetPosition": "Reset orb position",
+    "clearHistory": "Clear conversion history",
+    "resetAll": "Reset all settings",
+    "saveHint": "Changes apply immediately",
+    "close": "Close"
+  },
+  "about": {
+    "title": "About",
+    "version": "Version {{version}}",
+    "description": "ORB Converter is a local-first floating assistant for detecting, recommending, and converting files on your device.",
+    "privacy": "No uploads. No cloud processing. Files stay on your machine.",
+    "stack": "Built with Electron, React, Sharp, FFmpeg, and modular conversion engines.",
+    "license": "MIT License",
+    "close": "Close"
+  },
+  "errors": {
+    "dismiss": "Dismiss",
+    "generic": "Something went wrong",
+    "cancelled": "Conversion cancelled",
+    "noCompatible": "No files support the selected output format"
+  },
+  "common": {
+    "auto": "auto",
+    "kbps": "kbps"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "app": {
+    "name": "مبدل ORB",
+    "tagline": "دستیار شناور تبدیل فایل"
+  },
+  "menu": {
+    "hide": "مخفی کردن ORB",
+    "resetPosition": "بازنشانی موقعیت",
+    "enableAlwaysOnTop": "فعال‌سازی همیشه بالا",
+    "disableAlwaysOnTop": "غیرفعال‌سازی همیشه بالا",
+    "history": "تاریخچه",
+    "settings": "تنظیمات",
+    "about": "درباره",
+    "quit": "خروج"
+  },
+  "detection": {
+    "title": "شناسایی شد",
+    "clear": "پاک کردن",
+    "continue": "ادامه",
+    "mismatch": "عدم تطابق پسوند — امضای فایل معتبر است.",
+    "files": "{{count}} فایل"
+  },
+  "recommendations": {
+    "title": "تبدیل به",
+    "detectedAs": "شناسایی‌شده به‌صورت {{format}}",
+    "back": "بازگشت",
+    "clear": "پاک کردن",
+    "configure": "پیکربندی {{format}}",
+    "selectFormat": "یک قالب را انتخاب کنید",
+    "unsupported": "هنوز تبدیلی برای این نوع فایل پشتیبانی نمی‌شود.",
+    "top": "برتر"
+  },
+  "settingsPanel": {
+    "title": "تنظیمات",
+    "conversion": "تنظیمات تبدیل",
+    "start": "شروع تبدیل",
+    "quality": "کیفیت",
+    "width": "عرض",
+    "height": "ارتفاع",
+    "preserveTransparency": "حفظ شفافیت در صورت پشتیبانی",
+    "stripMetadata": "حذف فراداده",
+    "bitrate": "نرخ بیت",
+    "sampleRate": "نرخ نمونه‌برداری",
+    "channels": "کانال‌ها",
+    "stereo": "استریو",
+    "mono": "مونو",
+    "videoBitrate": "نرخ بیت ویدیو",
+    "audioBitrate": "نرخ بیت صدا",
+    "fps": "فریم بر ثانیه (اختیاری)",
+    "pageScale": "مقیاس صفحه",
+    "maxPages": "حداکثر صفحات",
+    "compression": "سطح فشرده‌سازی",
+    "officeHint": "قالب‌های آفیس در صورت نصب بودن LibreOffice استفاده می‌شوند. مسیرهای متن/PDF/CSV/XLSX به‌صورت محلی اجرا می‌شوند."
+  },
+  "progress": {
+    "title": "در حال تبدیل",
+    "cancel": "لغو"
+  },
+  "batch": {
+    "title": "دسته‌ای",
+    "done": "{{completed}}/{{total}} انجام شد",
+    "failed": "{{count}} ناموفق",
+    "paused": "متوقف",
+    "pause": "توقف صف",
+    "resume": "ادامه صف",
+    "cancelAll": "لغو همه",
+    "retryFailed": "تلاش مجدد ناموفق‌ها",
+    "finished": "تمام"
+  },
+  "success": {
+    "title": "موفق",
+    "output": "خروجی",
+    "change": "تغییر حجم",
+    "openFile": "باز کردن فایل",
+    "openFolder": "باز کردن پوشه",
+    "convertAgain": "تبدیل دوباره",
+    "done": "تمام"
+  },
+  "history": {
+    "title": "تاریخچه",
+    "subtitle": "تبدیل‌های اخیر",
+    "refresh": "بروزرسانی",
+    "close": "بستن",
+    "loading": "در حال بارگذاری…",
+    "empty": "هنوز تبدیلی ثبت نشده",
+    "open": "باز کردن",
+    "folder": "پوشه",
+    "delete": "حذف",
+    "clear": "پاک کردن تاریخچه"
+  },
+  "appSettings": {
+    "title": "تنظیمات",
+    "general": "عمومی",
+    "appearance": "ظاهر",
+    "conversion": "تبدیل",
+    "system": "سیستم",
+    "language": "زبان",
+    "theme": "پوسته",
+    "themeDark": "تیره",
+    "themeLight": "روشن",
+    "themeSystem": "سیستم",
+    "langEn": "انگلیسی",
+    "langFa": "فارسی",
+    "alwaysOnTop": "همیشه بالا",
+    "startWithSystem": "اجرا با سیستم",
+    "notifications": "اعلان‌ها",
+    "orbSize": "اندازه گوی",
+    "animationIntensity": "شدت انیمیشن",
+    "intensityLow": "کم",
+    "intensityMedium": "متوسط",
+    "intensityHigh": "زیاد",
+    "defaultQuality": "کیفیت پیش‌فرض",
+    "defaultOutput": "پوشه خروجی پیش‌فرض",
+    "browse": "انتخاب",
+    "clearPath": "پاک کردن",
+    "shortcut": "میانبر سراسری",
+    "resourceUsage": "مصرف منابع",
+    "resourceBalanced": "متعادل",
+    "resourcePerformance": "عملکرد",
+    "resourceEco": "صرفه‌جویی",
+    "resetPosition": "بازنشانی موقعیت گوی",
+    "clearHistory": "پاک کردن تاریخچه تبدیل",
+    "resetAll": "بازنشانی همه تنظیمات",
+    "saveHint": "تغییرات فوراً اعمال می‌شوند",
+    "close": "بستن"
+  },
+  "about": {
+    "title": "درباره",
+    "version": "نسخه {{version}}",
+    "description": "مبدل ORB یک دستیار شناور محلی برای شناسایی، پیشنهاد و تبدیل فایل‌ها روی دستگاه شماست.",
+    "privacy": "بدون آپلود. بدون پردازش ابری. فایل‌ها روی دستگاه شما می‌مانند.",
+    "stack": "ساخته‌شده با Electron، React، Sharp، FFmpeg و موتورهای تبدیل ماژولار.",
+    "license": "مجوز MIT",
+    "close": "بستن"
+  },
+  "errors": {
+    "dismiss": "بستن",
+    "generic": "مشکلی پیش آمد",
+    "cancelled": "تبدیل لغو شد",
+    "noCompatible": "هیچ فایلی از قالب خروجی انتخاب‌شده پشتیبانی نمی‌کند"
+  },
+  "common": {
+    "auto": "خودکار",
+    "kbps": "کیلوبیت بر ثانیه"
+  }
+}
