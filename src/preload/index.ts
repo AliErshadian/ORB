@@ -99,6 +99,7 @@ export interface OrbApi {
     resume: () => Promise<IpcResult<BatchSnapshot>>
     retryFailed: (batchId?: string) => Promise<IpcResult<BatchSnapshot>>
     queueStatus: () => Promise<IpcResult<BatchSnapshot>>
+    discardOutput: (filePath: string) => Promise<IpcResult<boolean>>
   }
   history: {
     list: (limit?: number) => Promise<IpcResult<HistoryRecord[]>>
@@ -169,7 +170,8 @@ const api: OrbApi = {
     pause: () => invoke(IpcChannels.CONVERSION_PAUSE),
     resume: () => invoke(IpcChannels.CONVERSION_RESUME),
     retryFailed: (batchId) => invoke(IpcChannels.CONVERSION_RETRY_FAILED, batchId),
-    queueStatus: () => invoke(IpcChannels.CONVERSION_QUEUE_STATUS)
+    queueStatus: () => invoke(IpcChannels.CONVERSION_QUEUE_STATUS),
+    discardOutput: (filePath) => invoke(IpcChannels.CONVERSION_DISCARD_OUTPUT, filePath)
   },
   history: {
     list: (limit) => invoke(IpcChannels.HISTORY_LIST, limit),

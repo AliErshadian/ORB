@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Orb } from './components/Orb/Orb'
+import { ActionSelectionPanel } from './components/panels/ActionSelectionPanel'
 import { DetectionPanel } from './components/panels/DetectionPanel'
 import { RecommendationPanel } from './components/panels/RecommendationPanel'
 import { ConversionSettingsPanel } from './components/panels/ConversionSettingsPanel'
+import { CompressionSettingsPanel } from './components/panels/CompressionSettingsPanel'
+import { CompressionResultPanel } from './components/panels/CompressionResultPanel'
 import { ProgressPanel } from './components/panels/ProgressPanel'
 import { SuccessPanel } from './components/panels/SuccessPanel'
 import { BatchProgressPanel } from './components/panels/BatchProgressPanel'
@@ -22,6 +25,10 @@ import type { QuickActionId, QuickConvertProfile } from '@shared/quickConvert'
 import type { FileAnalysis } from '../services/detection/types'
 import { recommendForFiles, type RecommendationResult } from '../services/recommendation'
 import { isConversionSupported } from '../services/recommendation/compatibility'
+import {
+  compressOutputFormat,
+  filterCompressibleFiles
+} from '../services/conversion/compression'
 import { matchQuickConvertProfile } from '../services/conversion/quickConvertMatch'
 import type {
   AnyConversionSettings,
@@ -33,9 +40,12 @@ import { IpcChannels } from '@shared/ipc'
 
 type PanelView =
   | 'none'
+  | 'actionSelect'
   | 'detection'
   | 'recommendations'
   | 'settings'
+  | 'compressionSettings'
+  | 'compressionResult'
   | 'progress'
   | 'batch'
   | 'success'
@@ -45,6 +55,8 @@ type PanelView =
   | 'recentFiles'
   | 'quickConfirm'
   | 'error'
+
+type WorkflowIntent = 'convert' | 'compress' | null
 
 function prefersDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -72,6 +84,7 @@ export default function App(): JSX.Element {
   const [batchSnapshot, setBatchSnapshot] = useState<BatchSnapshot | null>(null)
   const [quickProfile, setQuickProfile] = useState<QuickConvertProfile | null>(null)
   const [statusToast, setStatusToast] = useState<string | null>(null)
+  const [workflowIntent, setWorkflowIntent] = useState<WorkflowIntent>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -123,7 +136,7 @@ export default function App(): JSX.Element {
       const complete = args[0] as ConversionResult
       setResult(complete)
       setOrbState('success')
-      setPanel('success')
+      setPanel(workflowIntent === 'compress' ? 'compressionResult' : 'success')
     })
     const offError = window.orb.on(IpcChannels.CONVERSION_ERROR, (...args) => {
       if (panel === 'batch') return
@@ -145,7 +158,7 @@ export default function App(): JSX.Element {
       offError()
       offQueue()
     }
-  }, [panel, t])
+  }, [panel, t, workflowIntent])
 
   const recommendations: RecommendationResult[] = useMemo(
     () => (analyzedFiles.length > 0 ? recommendForFiles(analyzedFiles) : []),
@@ -164,7 +177,8 @@ export default function App(): JSX.Element {
     setJobId(null)
     setBatchSnapshot(null)
     setQuickProfile(null)
-    setPanel('detection')
+    setWorkflowIntent(null)
+    setPanel('actionSelect')
     void window.orb.window.setSize('expanded')
   }, [])
 
@@ -223,6 +237,7 @@ export default function App(): JSX.Element {
     setBatchSnapshot(null)
     setQuickProfile(null)
     setStatusToast(null)
+    setWorkflowIntent(null)
     setPanel('none')
     setOrbState('idle')
     compactWhenPanelGone()
@@ -352,21 +367,55 @@ export default function App(): JSX.Element {
   )
 
   const continueFromDetection = useCallback(() => {
+    setWorkflowIntent('convert')
     setPanel('recommendations')
     setOrbState('suggestions')
     const top = recommendations[0]?.recommendations[0]?.format
     if (top) setSelectedFormat(top)
   }, [recommendations])
 
+  const chooseConvert = useCallback(() => {
+    setWorkflowIntent('convert')
+    setPanel('recommendations')
+    setOrbState('suggestions')
+    const top = recommendations[0]?.recommendations[0]?.format
+    if (top) setSelectedFormat(top)
+  }, [recommendations])
+
+  const chooseCompress = useCallback(() => {
+    const eligible = filterCompressibleFiles(analyzedFiles)
+    if (eligible.length === 0) return
+    setWorkflowIntent('compress')
+    setSelectedFormat(compressOutputFormat(eligible[0].format))
+    setPanel('compressionSettings')
+    setOrbState('suggestions')
+  }, [analyzedFiles])
+
   const openSettingsForFormat = useCallback((format: FormatId) => {
     setSelectedFormat(format)
     setPanel('settings')
   }, [])
 
+  const finishJobResult = useCallback(
+    (jobResult: ConversionResult, intent: WorkflowIntent) => {
+      setResult(jobResult)
+      if (jobResult.success) {
+        setOrbState('success')
+        setPanel(intent === 'compress' ? 'compressionResult' : 'success')
+      } else if (jobResult.errorCode !== 'CANCELLED') {
+        setErrorMessage(jobResult.error ?? t('errors.generic'))
+        setOrbState('error')
+        setPanel('error')
+      }
+    },
+    [t]
+  )
+
   const startConversion = useCallback(
     async (conversionSettings: AnyConversionSettings) => {
       if (!primaryFile || !selectedFormat) return
       setErrorMessage(null)
+      setWorkflowIntent('convert')
 
       if (isBatch) {
         const items = analyzedFiles
@@ -418,23 +467,80 @@ export default function App(): JSX.Element {
       }
 
       setJobId(response.data.jobId)
-      setResult(response.data.result)
+      finishJobResult(response.data.result, 'convert')
+    },
+    [analyzedFiles, finishJobResult, isBatch, primaryFile, selectedFormat, t]
+  )
 
-      if (response.data.result.success) {
-        setOrbState('success')
-        setPanel('success')
-      } else if (response.data.result.errorCode !== 'CANCELLED') {
-        setErrorMessage(response.data.result.error ?? t('errors.generic'))
+  const startCompression = useCallback(
+    async (compressionSettings: AnyConversionSettings) => {
+      const eligible = filterCompressibleFiles(analyzedFiles)
+      if (eligible.length === 0) {
+        setErrorMessage(t('actions.unsupportedCompress'))
         setOrbState('error')
         setPanel('error')
+        return
       }
+      setErrorMessage(null)
+      setWorkflowIntent('compress')
+
+      if (eligible.length > 1) {
+        const items = eligible.map((file) => ({
+          sourcePath: file.path,
+          sourceName: file.name,
+          sourceFormat: file.format,
+          outputFormat: compressOutputFormat(file.format),
+          settings: compressionSettings as Record<string, unknown>
+        }))
+        setPanel('batch')
+        setOrbState('converting')
+        const response = await window.orb.conversion.startBatch({ items })
+        if (!response.ok) {
+          setErrorMessage(response.error)
+          setOrbState('error')
+          setPanel('error')
+          return
+        }
+        setBatchSnapshot(response.data)
+        return
+      }
+
+      const file = eligible[0]
+      const outputFormat = compressOutputFormat(file.format)
+      setSelectedFormat(outputFormat)
+      setPanel('progress')
+      setOrbState('converting')
+      setProgress({ jobId: '', progress: 0, stage: 'starting' })
+
+      const response = await window.orb.conversion.start({
+        sourcePath: file.path,
+        sourceFormat: file.format,
+        outputFormat,
+        settings: compressionSettings
+      })
+
+      if (!response.ok) {
+        setErrorMessage(response.error)
+        setOrbState('error')
+        setPanel('error')
+        return
+      }
+
+      setJobId(response.data.jobId)
+      finishJobResult(response.data.result, 'compress')
     },
-    [analyzedFiles, isBatch, primaryFile, selectedFormat, t]
+    [analyzedFiles, finishJobResult, t]
   )
 
   const cancelConversion = useCallback(async () => {
     if (jobId) await window.orb.conversion.cancel(jobId)
   }, [jobId])
+
+  const discardCompressedOutput = useCallback(async () => {
+    if (!result?.outputPath) return
+    await window.orb.conversion.discardOutput(result.outputPath)
+    returnToOrb()
+  }, [result, returnToOrb])
 
   if (!ready) {
     return <div className="w-full h-full bg-transparent" />
@@ -473,6 +579,16 @@ export default function App(): JSX.Element {
           void window.orb.window.setSize('compact')
         }}
       >
+        {panel === 'actionSelect' && analyzedFiles.length > 0 && (
+          <ActionSelectionPanel
+            key="actionSelect"
+            files={analyzedFiles}
+            onConvert={chooseConvert}
+            onCompress={chooseCompress}
+            onCancel={clearAll}
+          />
+        )}
+
         {panel === 'detection' && analyzedFiles.length > 0 && (
           <DetectionPanel
             key="detection"
@@ -488,7 +604,10 @@ export default function App(): JSX.Element {
             results={recommendations}
             selectedFormat={selectedFormat}
             onSelect={openSettingsForFormat}
-            onBack={() => setPanel('detection')}
+            onBack={() => {
+              setWorkflowIntent(null)
+              setPanel('actionSelect')
+            }}
             onClear={clearAll}
           />
         )}
@@ -502,6 +621,20 @@ export default function App(): JSX.Element {
             onBack={() => setPanel('recommendations')}
             onClear={clearAll}
             onStart={startConversion}
+          />
+        )}
+
+        {panel === 'compressionSettings' &&
+          filterCompressibleFiles(analyzedFiles).length > 0 && (
+          <CompressionSettingsPanel
+            key="compressionSettings"
+            files={filterCompressibleFiles(analyzedFiles)}
+            onBack={() => {
+              setWorkflowIntent(null)
+              setPanel('actionSelect')
+            }}
+            onCancel={clearAll}
+            onStart={(s) => void startCompression(s)}
           />
         )}
 
@@ -542,10 +675,33 @@ export default function App(): JSX.Element {
             }}
             onConvertAgain={() => {
               setResult(null)
+              setWorkflowIntent('convert')
               setPanel('recommendations')
               setOrbState('suggestions')
             }}
             onClear={clearAll}
+          />
+        )}
+
+        {panel === 'compressionResult' && primaryFile && result?.success && (
+          <CompressionResultPanel
+            key="compressionResult"
+            fileName={primaryFile.name}
+            result={result}
+            onOpenFile={() => {
+              if (result.outputPath) void window.orb.app.openPath(result.outputPath)
+            }}
+            onOpenFolder={() => {
+              if (result.outputPath) void window.orb.app.showItemInFolder(result.outputPath)
+            }}
+            onCompressAnother={() => {
+              setResult(null)
+              setWorkflowIntent(null)
+              setPanel('actionSelect')
+              setOrbState('suggestions')
+            }}
+            onDiscard={() => void discardCompressedOutput()}
+            onDone={clearAll}
           />
         )}
 

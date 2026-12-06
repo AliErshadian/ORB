@@ -27,6 +27,7 @@ import {
   settleMultiPageOutputs,
   textToPdf,
   csvToPdf,
+  pdfCompress,
   xlsxToCsv,
   xlsxToPdf
 } from '../engines/documentNative'
@@ -49,6 +50,7 @@ function nativeSupported(input: FormatId, output: FormatId): boolean {
     'txt->txt',
     'txt->pdf',
     'pdf->txt',
+    'pdf->pdf',
     'pdf->png',
     'pdf->jpg',
     'docx->txt',
@@ -111,7 +113,12 @@ function asDocSettings(raw: ConversionRequest['settings']): DocumentConversionSe
     typeof s.maxPages === 'number' && Number.isFinite(s.maxPages) && s.maxPages > 0
       ? Math.min(500, Math.round(s.maxPages))
       : DEFAULT_DOCUMENT_SETTINGS.maxPages
-  return { quality, pageScale, maxPages }
+  return {
+    quality,
+    pageScale,
+    maxPages,
+    stripMetadata: s.stripMetadata === true
+  }
 }
 
 export const documentAdapter: ConversionAdapter = {
@@ -248,6 +255,14 @@ async function runNative(
   }
   if (sourceFormat === 'txt' && outputFormat === 'pdf') {
     await textToPdf(readFileSync(sourcePath, 'utf8'), outputPath)
+    return
+  }
+  if (sourceFormat === 'pdf' && outputFormat === 'pdf') {
+    await pdfCompress(sourcePath, outputPath, {
+      stripMetadata: settings.stripMetadata === true,
+      imageScale: settings.pageScale > 0 ? Math.min(1, settings.pageScale / 2) : 1,
+      quality: settings.quality
+    })
     return
   }
   if (sourceFormat === 'pdf' && outputFormat === 'txt') {

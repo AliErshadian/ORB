@@ -52,7 +52,12 @@ function asImageSettings(raw: ConversionRequest['settings']): ImageConversionSet
     keepAspectRatio: s.keepAspectRatio ?? true,
     preserveTransparency: s.preserveTransparency ?? true,
     stripMetadata: s.stripMetadata ?? false,
-    background: typeof s.background === 'string' ? s.background : '#ffffff'
+    background: typeof s.background === 'string' ? s.background : '#ffffff',
+    pngLossy: s.pngLossy === true,
+    effort:
+      typeof s.effort === 'number' && Number.isFinite(s.effort)
+        ? clamp(Math.round(s.effort), 0, 9)
+        : undefined
   }
 }
 
@@ -185,12 +190,23 @@ export const imageAdapter: ConversionAdapter = {
 
       if (signal?.aborted) return fail('Conversion cancelled', 'CANCELLED')
 
+      const effort = settings.effort ?? 4
+
       switch (out) {
         case 'png':
-          pipeline = pipeline.png({
-            compressionLevel: Math.round(((100 - settings.quality) / 100) * 9),
-            effort: 7
-          })
+          if (settings.pngLossy) {
+            pipeline = pipeline.png({
+              quality: settings.quality,
+              palette: true,
+              effort: effort > 0 ? effort : 7
+            })
+          } else {
+            pipeline = pipeline.png({
+              compressionLevel: Math.round(((100 - settings.quality) / 100) * 9),
+              effort: 7,
+              palette: false
+            })
+          }
           break
         case 'jpg':
         case 'jpeg':
@@ -202,13 +218,14 @@ export const imageAdapter: ConversionAdapter = {
         case 'webp':
           pipeline = pipeline.webp({
             quality: settings.quality,
-            alphaQuality: settings.quality
+            alphaQuality: settings.quality,
+            effort: Math.min(6, Math.max(0, effort))
           })
           break
         case 'avif':
           pipeline = pipeline.avif({
             quality: settings.quality,
-            effort: 4
+            effort: Math.min(9, Math.max(0, effort))
           })
           break
         case 'tiff':

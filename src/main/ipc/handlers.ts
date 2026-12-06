@@ -27,6 +27,7 @@ import { notifyTray } from '../tray/trayManager'
 import { setResourceUsageProfile } from '../../services/conversion/resourceProfile'
 import { handleFilesDetect, handleFilesAnalyze } from './fileHandlers'
 import {
+  handleConversionDiscardOutput,
   handleConversionStart,
   handleConversionStartBatch,
   handleConversionCancel,
@@ -599,6 +600,10 @@ export function registerIpcHandlers(): void {
 
   handle(IpcChannels.CONVERSION_QUEUE_STATUS, () => {
     return handleConversionQueueStatus()
+  })
+
+  handle(IpcChannels.CONVERSION_DISCARD_OUTPUT, (_event, filePath) => {
+    return handleConversionDiscardOutput(filePath)
   })
 
   handle(IpcChannels.HISTORY_LIST, (_event, limit) => {

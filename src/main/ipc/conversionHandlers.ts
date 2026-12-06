@@ -1,6 +1,13 @@
 import { randomUUID } from 'crypto'
 import { normalize, isAbsolute, dirname, basename, extname } from 'path'
-import { existsSync, statSync, accessSync, constants, mkdirSync } from 'fs'
+import {
+  existsSync,
+  statSync,
+  accessSync,
+  constants,
+  mkdirSync,
+  unlinkSync
+} from 'fs'
 import { BrowserWindow } from 'electron'
 import { getOrbWindow } from '../window/orbWindow'
 import { IpcChannels } from '../../shared/ipc'
@@ -101,6 +108,37 @@ function broadcast(channel: string, payload: unknown): void {
   }
 }
 
+/** Outputs produced by this session that may be discarded from the UI. */
+const discardableOutputs = new Set<string>()
+
+export function registerDiscardableOutput(filePath: string | undefined): void {
+  if (!filePath) return
+  const normalized = normalize(filePath)
+  if (isAbsolute(normalized)) discardableOutputs.add(normalized)
+}
+
+export function handleConversionDiscardOutput(payload: unknown): IpcResult<boolean> {
+  if (typeof payload !== 'string' || payload.length === 0 || payload.includes('\0')) {
+    return fail('Invalid path', 'INVALID_ARGS')
+  }
+  const normalized = normalize(payload)
+  if (!isAbsolute(normalized) || !discardableOutputs.has(normalized)) {
+    return fail('Output is not eligible for discard', 'FORBIDDEN')
+  }
+  try {
+    if (existsSync(normalized) && statSync(normalized).isFile()) {
+      unlinkSync(normalized)
+    }
+    discardableOutputs.delete(normalized)
+    return ok(true)
+  } catch (error) {
+    return fail(
+      error instanceof Error ? error.message : 'Failed to discard output',
+      'DISCARD_FAILED'
+    )
+  }
+}
+
 let listening = false
 function ensureListeners(): void {
   if (listening) return
@@ -162,6 +200,7 @@ function ensureListeners(): void {
     broadcast(IpcChannels.CONVERSION_PROGRESS, progress)
   })
   conversionManager.on('complete', (result) => {
+    if (result.success) registerDiscardableOutput(result.outputPath)
     broadcast(IpcChannels.CONVERSION_COMPLETE, result)
   })
   conversionManager.on('error', (result) => {
@@ -318,6 +357,7 @@ export async function handleConversionStart(
       size: result.sourceSize
     })
     if (result.success) {
+      registerDiscardableOutput(result.outputPath ?? outputPath)
       saveQuickConvertProfile({
         sourceCategory: categoryOf(sourceFormat),
         sourceFormat,

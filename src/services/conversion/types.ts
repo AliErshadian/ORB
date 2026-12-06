@@ -15,6 +15,10 @@ export interface ImageConversionSettings {
   preserveTransparency: boolean
   stripMetadata: boolean
   background?: string
+  /** When true, PNG uses palette quantization (lossy). Default lossless zlib. */
+  pngLossy?: boolean
+  /** Encoder effort for WebP/AVIF (higher = slower/smaller). */
+  effort?: number
 }
 
 export interface AudioConversionSettings {
@@ -40,6 +44,8 @@ export interface DocumentConversionSettings {
   quality: number
   pageScale: number
   maxPages: number
+  /** PDF compress: strip document metadata when requested. */
+  stripMetadata?: boolean
 }
 
 export interface ArchiveConversionSettings {

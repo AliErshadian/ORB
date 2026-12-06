@@ -44,6 +44,8 @@ export const IpcChannels = {
   CONVERSION_COMPLETE: 'conversion:complete',
   CONVERSION_ERROR: 'conversion:error',
   CONVERSION_QUEUE_UPDATE: 'conversion:queue-update',
+  /** Delete an app-produced output file (must match a registered conversion output). */
+  CONVERSION_DISCARD_OUTPUT: 'conversion:discard-output',
 
   // History (Phase 8+)
   HISTORY_LIST: 'history:list',
@@ -98,6 +100,7 @@ export const ALLOWED_INVOKE_CHANNELS: ReadonlySet<string> = new Set([
   IpcChannels.CONVERSION_RESUME,
   IpcChannels.CONVERSION_RETRY_FAILED,
   IpcChannels.CONVERSION_QUEUE_STATUS,
+  IpcChannels.CONVERSION_DISCARD_OUTPUT,
   IpcChannels.HISTORY_LIST,
   IpcChannels.HISTORY_CLEAR,
   IpcChannels.HISTORY_DELETE,

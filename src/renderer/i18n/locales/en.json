@@ -164,6 +164,49 @@
     "folderEmpty": "No supported files in this folder (subfolders are not scanned).",
     "folderTruncated": "Showing the first 50 supported files in this folder."
   },
+  "actions": {
+    "title": "Choose an action",
+    "convert": "Convert Format",
+    "convertHint": "Pick a different output format with recommendations",
+    "compress": "Compress File",
+    "compressHint": "Re-encode in the same format with smaller size settings",
+    "compressBatch": "Compress {{count}} eligible file(s) in this batch",
+    "cancel": "Cancel",
+    "fileCount": "{{count}} files selected",
+    "unsupportedCompress": "Compression is not available for this file type"
+  },
+  "compression": {
+    "title": "Compress",
+    "back": "Back",
+    "preset": "Preset",
+    "presets": {
+      "recommended": "Recommended",
+      "balanced": "Balanced",
+      "maximum": "Maximum"
+    },
+    "quality": "Quality",
+    "originalSize": "Original size",
+    "compressedSize": "Compressed size",
+    "outputFormat": "Output format",
+    "saved": "Space saved",
+    "change": "Change",
+    "lossless": "Lossless",
+    "lossy": "Lossy",
+    "mixed": "Lossless / optional lossy",
+    "noGuarantee": "Size reduction is not guaranteed.",
+    "reencodeWarning": "This re-encodes the file and may reduce quality.",
+    "pngLossy": "Allow lossy PNG (palette) optimization",
+    "stripMetadata": "Remove metadata when supported",
+    "pdfNote": "PDF optimization rewrites streams; embedded image downsampling is limited.",
+    "showAdvanced": "Show advanced",
+    "hideAdvanced": "Hide advanced",
+    "start": "Start compression",
+    "resultTitle": "Compression complete",
+    "largerWarning": "The result is larger than the original. Keep or discard it?",
+    "keep": "Keep",
+    "discard": "Discard",
+    "compressAnother": "Compress another"
+  },
   "common": {
     "auto": "auto",
     "kbps": "kbps"

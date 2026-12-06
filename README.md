@@ -1,8 +1,20 @@
 # ORB Converter
 
-Cross-platform floating file conversion assistant. A glowing orb stays above your windows — drag files onto it to detect, recommend, and convert locally.
+Cross-platform floating file conversion assistant. A glowing orb stays above your windows — drag files onto it to detect, recommend, convert, or compress locally.
 
 **Local-first. No uploads. No cloud processing.**
+
+### Drop workflow
+
+1. Drop (or pick) one or more files onto the Orb.
+2. ORB analyzes signatures and shows a **two-action** chooser:
+   - **Convert Format** — existing recommendation → settings → conversion pipeline.
+   - **Compress File** — same-format re-encode with presets (never overwrites the original).
+3. Progress, batch queue, and history reuse the existing conversion engines.
+
+**Compressible:** JPG/JPEG, PNG, WebP, AVIF, TIFF, GIF; MP3/AAC/OGG/M4A/FLAC/WAV; MP4/MOV/MKV/WebM/AVI; ZIP/7Z/TAR; PDF.
+
+**Not compressible (explained in UI):** DOCX/XLSX/PPTX/ODT/CSV/TXT (no safe same-format optimizer); SVG/BMP (no same-format encode path); RAR (extract-only); GZ (not offered).
 
 ## Status
 
