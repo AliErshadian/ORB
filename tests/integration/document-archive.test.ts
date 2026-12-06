@@ -151,6 +151,49 @@ describe('documentAdapter native conversions', () => {
     unlinkSync(toXlsx.outputPath!)
     unlinkSync(toCsv.outputPath!)
   }, 60000)
+
+  it('converts XLSX to PDF as a table grid without LibreOffice', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'orb-xlsx-pdf-'))
+    const csvPath = join(dir, 'sheet.csv')
+    writeFileSync(csvPath, 'item,qty,note\norb,3,alpha\nbeta,1,gamma\n', 'utf8')
+
+    const xlsxPath = join(dir, 'sheet.xlsx')
+    const toXlsx = await documentAdapter.convert({
+      jobId: randomUUID(),
+      sourcePath: csvPath,
+      sourceFormat: 'csv',
+      outputFormat: 'xlsx',
+      outputPath: xlsxPath,
+      settings: { quality: 85, pageScale: 2, maxPages: 5 }
+    })
+    expect(toXlsx.success).toBe(true)
+
+    expect(documentAdapter.supports('xlsx', 'pdf')).toBe(true)
+
+    const pdfPath = join(dir, 'sheet.pdf')
+    const toPdf = await documentAdapter.convert({
+      jobId: randomUUID(),
+      sourcePath: toXlsx.outputPath!,
+      sourceFormat: 'xlsx',
+      outputFormat: 'pdf',
+      outputPath: pdfPath,
+      settings: { quality: 85, pageScale: 2, maxPages: 5 }
+    })
+
+    expect(toPdf.success).toBe(true)
+    expect(existsSync(toPdf.outputPath!)).toBe(true)
+    expect(matchSignatures(readFileSync(toPdf.outputPath!))).toBe('pdf')
+    expect(statSync(toPdf.outputPath!).size).toBeGreaterThan(200)
+
+    const extracted = await extractPdfText(toPdf.outputPath!)
+    expect(extracted.toLowerCase()).toContain('item')
+    expect(extracted.toLowerCase()).toContain('orb')
+    expect(extracted.toLowerCase()).toContain('beta')
+
+    unlinkSync(csvPath)
+    unlinkSync(toXlsx.outputPath!)
+    unlinkSync(toPdf.outputPath!)
+  }, 60000)
 })
 
 const has7z = Boolean(getSevenZipPath())

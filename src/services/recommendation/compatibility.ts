@@ -39,7 +39,7 @@ const COMPATIBILITY: Partial<Record<FormatId, FormatId[]>> = {
   odt: ['pdf', 'txt', 'docx', 'odt'],
   txt: ['pdf', 'txt'],
   xlsx: ['csv', 'pdf', 'xlsx'],
-  csv: ['xlsx', 'txt', 'csv'],
+  csv: ['xlsx', 'txt', 'csv', 'pdf'],
   pptx: ['pdf', 'png', 'pptx'],
 
   // Archives

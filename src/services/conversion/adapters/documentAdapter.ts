@@ -26,7 +26,9 @@ import {
   renderPdfPages,
   settleMultiPageOutputs,
   textToPdf,
-  xlsxToCsv
+  csvToPdf,
+  xlsxToCsv,
+  xlsxToPdf
 } from '../engines/documentNative'
 import { ensureParentDir, uniqueOutputPath } from '../pathUtils'
 import type {
@@ -51,9 +53,11 @@ function nativeSupported(input: FormatId, output: FormatId): boolean {
     'pdf->jpg',
     'docx->txt',
     'xlsx->csv',
+    'xlsx->pdf',
     'csv->xlsx',
     'csv->txt',
-    'csv->csv'
+    'csv->csv',
+    'csv->pdf'
   ]).has(key)
 }
 
@@ -152,11 +156,17 @@ export const documentAdapter: ConversionAdapter = {
     ensureParentDir(outputPath)
 
     const canNative = nativeSupported(request.sourceFormat, request.outputFormat)
-    const needsLibreOffice = !canNative && libreOfficeSupported(request.sourceFormat, request.outputFormat)
+    const canLibre = libreOfficeSupported(request.sourceFormat, request.outputFormat)
+    const librePath = getLibreOfficePath()
+    // Prefer LibreOffice for fidelity when installed; otherwise use native fallback.
+    const useLibreOffice = canLibre && Boolean(librePath)
+    const useNative = !useLibreOffice && canNative
 
-    if (needsLibreOffice && !getLibreOfficePath()) {
+    if (!useLibreOffice && !useNative) {
       return fail(
-        'LibreOffice is required for this conversion. Install LibreOffice or set LIBREOFFICE_BIN.',
+        canLibre
+          ? 'LibreOffice is required for this conversion. Install LibreOffice or set LIBREOFFICE_BIN.'
+          : `No conversion engine available for ${request.sourceFormat} → ${request.outputFormat}`,
         'MISSING_ENGINE'
       )
     }
@@ -166,13 +176,13 @@ export const documentAdapter: ConversionAdapter = {
         jobId: request.jobId,
         progress: 0.1,
         stage: 'preparing',
-        message: 'Preparing document'
+        message: useLibreOffice ? 'Preparing document (LibreOffice)' : 'Preparing document'
       })
 
-      if (canNative) {
-        await runNative(request, outputPath, settings, onProgress, signal)
-      } else {
+      if (useLibreOffice) {
         await runLibreOffice(request, outputPath, onProgress, signal)
+      } else {
+        await runNative(request, outputPath, settings, onProgress, signal)
       }
 
       if (signal?.aborted) {
@@ -273,12 +283,20 @@ async function runNative(
     await xlsxToCsv(sourcePath, outputPath)
     return
   }
+  if (sourceFormat === 'xlsx' && outputFormat === 'pdf') {
+    await xlsxToPdf(sourcePath, outputPath)
+    return
+  }
   if (sourceFormat === 'csv' && outputFormat === 'xlsx') {
     await csvToXlsx(sourcePath, outputPath)
     return
   }
   if (sourceFormat === 'csv' && outputFormat === 'txt') {
     csvToTxt(sourcePath, outputPath)
+    return
+  }
+  if (sourceFormat === 'csv' && outputFormat === 'pdf') {
+    await csvToPdf(sourcePath, outputPath)
     return
   }
   if (sourceFormat === 'csv' && outputFormat === 'csv') {
