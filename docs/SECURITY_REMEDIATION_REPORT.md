@@ -12,10 +12,12 @@
 | Finding | Prior | Remediation | `npm audit --omit=dev` |
 |---------|-------|-------------|------------------------|
 | H1 `sharp` High (libvips/libheif/librsvg) | Open on `0.33.5` | Upgraded to **`sharp@0.35.6`** | **Cleared** |
-| H2 `xlsx` High (prototype pollution / ReDoS) | Open; no npm fix | Removed `xlsx`; **`exceljs-hardened@5.1.1`** + size/row/col caps | **Cleared** (xlsx gone) |
+| H2 `xlsx` High (prototype pollution / ReDoS) | Open; no npm fix | Removed `xlsx`; **`exceljs-hardened@5.0.0`** (pinned) + size/row/col caps | **Cleared** (xlsx gone) |
 | M3 `i18next` Moderate (deepExtend DoS) | Open | Upgraded to **`i18next@26.3.4`** | **Cleared** |
 
-**Production audit residual:** 4 **Moderate** issues via transitive `exceljs-hardened → archiver → readdir-glob → minimatch` (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). No High/Critical in production dependencies.
+**Production audit residual:** 7 **Moderate** issues via transitive `exceljs-hardened@5.0.0` → `archiver@5` / `uuid@8` / `minimatch` (incl. GHSA-w5hq-g745-h8pq on uuid). No High/Critical in production dependencies.
+
+**Portable runtime note (2026-12-06):** `exceljs-hardened@≥5.0.1` depends on ESM-only `archiver@8`. Electron 33 (Node 20) cannot `require()` that module → `ERR_REQUIRE_ESM` crash on portable/startup. Node 24 test hosts hide the bug via `require(ESM)`. **Pinned to `5.0.0`** (CJS `archiver@5` + `uuid@8`). Verified under Electron 33 write path + unpacked Windows launch.
 
 **Validation:** `npm test` 86 pass · `npm run typecheck` pass · `npm run build` pass.
 
@@ -43,12 +45,12 @@
 | **Package / affected** | npm `xlsx` (SheetJS CE; last registry line unmaintained for security) |
 | **Advisories** | [GHSA-4r6h-8v6p-xvw6](https://github.com/advisories/GHSA-4r6h-8v6p-xvw6) / CVE-2023-30533 (prototype pollution); npm audit also reported ReDoS-class issues on the unmaintained line |
 | **Severity** | High |
-| **Chosen remediation** | **Replace** with `exceljs-hardened@5.1.1` for CSV↔XLSX; add hard caps before parse |
-| **Version installed** | `exceljs-hardened@5.1.1` (`xlsx` removed from dependencies) |
+| **Chosen remediation** | **Replace** with `exceljs-hardened` for CSV↔XLSX; add hard caps before parse; **pin `5.0.0`** for Electron CJS compatibility |
+| **Version installed** | `exceljs-hardened@5.0.0` exact (`xlsx` removed; unused app `uuid@11` removed) |
 | **Code** | `src/services/conversion/engines/documentNative.ts` — `xlsxToCsv` / `csvToXlsx` async via ExcelJS |
 | **Limits** | `WORKBOOK_MAX_BYTES = 32 MiB`; `WORKBOOK_MAX_ROWS = 100_000`; `WORKBOOK_MAX_COLS = 512`; DOCX extract also size-capped |
-| **Tests performed** | Document integration CSV↔XLSX; `tests/unit/workbook-limits.test.ts` (oversized reject + round-trip) |
-| **Remaining risk** | Transitive **Moderate** `minimatch` under exceljs/archiver (production). exceljs-hardened is not a formal security-proof parser; malformed OOXML can still stress memory/CPU within caps. Do not use `npm audit fix --force` to pin older exceljs (breaks remediation). |
+| **Tests performed** | Document integration CSV↔XLSX; workbook limit tests; Electron 33 `writeFile` smoke (`scripts/check-exceljs-electron.mjs`); Windows unpacked launch |
+| **Remaining risk** | Transitive **Moderate** `archiver`/`uuid`/`minimatch` under exceljs (production). Do **not** upgrade to ≥5.0.1 until Electron can load ESM archiver or the fork ships a CJS zip path. Do not `npm audit fix --force`. |
 
 ---
 

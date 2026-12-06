@@ -11,17 +11,18 @@
 |---------|------|-----|--------|--------|
 | `sharp` | `0.33.5` | `0.35.6` | Upgrade | Patch libvips / libheif / librsvg High advisories |
 | `xlsx` | (present) | — | **Removed** | Unmaintained npm line; High prototype pollution / ReDoS |
-| `exceljs-hardened` | — | `5.1.1` | **Added** | Maintained XLSX/CSV path with feature parity |
+| `exceljs-hardened` | — | `5.0.0` (pinned) | **Added** | Maintained XLSX/CSV path; `5.1.1` breaks Electron via ESM `archiver@8` |
+| `uuid` (direct) | `^11` | — | **Removed** | Unused (app uses `crypto.randomUUID`); avoided ESM uuid hoist |
 | `i18next` | (pre-26.3.4) | `26.3.4` | Upgrade | Patch GHSA-6jcc-5g8w-32mx Moderate DoS |
 
 `package.json` after Phase 3 (relevant excerpt):
 
 - `"sharp": "^0.35.6"`
-- `"exceljs-hardened": "^5.1.1"`
+- `"exceljs-hardened": "5.0.0"` (exact pin)
 - `"i18next": "^26.3.4"`
-- no `xlsx` entry
+- no `xlsx` / no direct `uuid` entry
 
-Installed resolutions (`npm ls`): `sharp@0.35.6`, `exceljs-hardened@5.1.1`, `i18next@26.3.4`.
+Installed resolutions (`npm ls`): `sharp@0.35.6`, `exceljs-hardened@5.0.0` (+ nested `archiver@5.3.2`, `uuid@8.3.2`), `i18next@26.3.4`.
 
 ---
 
@@ -47,11 +48,12 @@ Installed resolutions (`npm ls`): `sharp@0.35.6`, `exceljs-hardened@5.1.1`, `i18
 ## XLSX / ExcelJS investigation notes
 
 1. **npm `xlsx`:** No patched version on the public registry for the audited High findings; CDN SheetJS was considered but not preferred vs a maintained npm alternative with clearer audit trail.
-2. **Alternatives evaluated:** SheetJS CDN tarball; ExcelJS / exceljs-hardened. Chose **exceljs-hardened@5.1.1** for active maintenance + npm audit visibility.
-3. **Parity:** CSV→XLSX and XLSX→CSV preserved via `documentNative.ts` / `documentAdapter.ts`.
-4. **Safety limits:** 32 MiB file, 100k rows, 512 cols; reject before full parse where possible.
-5. **Did not** use `npm overrides` to fake a fixed `xlsx`.
-6. **Did not** run `npm audit fix --force` (would downgrade exceljs-hardened and reintroduce risk).
+2. **Alternatives evaluated:** SheetJS CDN tarball; ExcelJS / exceljs-hardened. Chose **exceljs-hardened** for active maintenance + npm audit visibility.
+3. **Electron portable crash (2026-12-06):** `5.0.1+` uses ESM `archiver@8`; Electron 33 `require()` → `ERR_REQUIRE_ESM` from `workbook-writer.js`. **Pinned `5.0.0`** (CJS archiver/uuid). Node 24 CI/tests did not catch this.
+4. **Parity:** CSV→XLSX and XLSX→CSV preserved via `documentNative.ts` / `documentAdapter.ts`.
+5. **Safety limits:** 32 MiB file, 100k rows, 512 cols; reject before full parse where possible.
+6. **Did not** use `npm overrides` to fake a fixed `xlsx`.
+7. **Did not** run `npm audit fix --force`.
 
 ### Spreadsheet tests (gate)
 
