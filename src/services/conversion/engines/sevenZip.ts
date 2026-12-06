@@ -32,6 +32,8 @@ export interface SevenZipRunOptions {
   signal?: AbortSignal
   timeoutMs?: number
   onStdout?: (chunk: string) => void
+  /** Working directory for the 7-Zip process (optional). */
+  cwd?: string
 }
 
 export async function runSevenZip(
@@ -49,7 +51,8 @@ export async function runSevenZip(
 
     const child = spawn(bin, options.args, {
       windowsHide: true,
-      shell: false
+      shell: false,
+      cwd: options.cwd
     })
 
     let killEscalation: ReturnType<typeof setTimeout> | undefined

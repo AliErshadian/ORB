@@ -7,14 +7,26 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 ### Drop workflow
 
 1. Drop (or pick) one or more files onto the Orb.
-2. ORB analyzes signatures and shows a **two-action** chooser:
-   - **Convert Format** — existing recommendation → settings → conversion pipeline.
+2. ORB analyzes signatures and shows a **three-action** chooser:
+   - **Convert Format** — recommendation → settings → conversion pipeline.
    - **Compress File** — same-format re-encode with presets (never overwrites the original).
-3. Progress, batch queue, and history reuse the existing conversion engines.
+   - **Create ZIP Archive** — pack files/folders into a standard ZIP (separate from same-format compression).
+3. Progress, batch queue, and history reuse the existing conversion / archive engines.
 
 **Compressible:** JPG/JPEG, PNG, WebP, AVIF, TIFF, GIF; MP3/AAC/OGG/M4A/FLAC/WAV; MP4/MOV/MKV/WebM/AVI; ZIP/7Z/TAR; PDF.
 
 **Not compressible (explained in UI):** DOCX/XLSX/PPTX/ODT/CSV/TXT (no safe same-format optimizer); SVG/BMP (no same-format encode path); RAR (extract-only); GZ (not offered).
+
+### Create ZIP Archive
+
+- Mix files and folders; drag additional items into the ZIP panel; remove items before create
+- Settings: archive name, output folder, compression level (Store / Fast / Normal / Maximum), preserve folder structure
+- Optional **AES-256** password via bundled 7-Zip (`-mem=AES256`); compatibility depends on the extractor (some older tools expect ZipCrypto only)
+- Sources are never modified or deleted; outputs use collision-safe names; incomplete temps are cleaned on cancel/failure
+- Rejects symbolic links and unsafe archive paths; verifies the ZIP with 7-Zip after creation
+- EN/FA localization with RTL for Persian
+- Unit + integration tests cover planning, structure, duplicates, Unicode/Persian names, password ZIPs, integrity, and cancellation cleanup
+- Verified: `npm run typecheck`, `npm test` (120 tests), `npm run build`
 
 ## Status
 
@@ -186,7 +198,7 @@ Profiles from successful conversions are stored in SQLite (`quick_convert_profil
 | Sharp | Images | Bundled via npm |
 | FFmpeg / FFprobe | Video & audio | Bundled via `ffmpeg-static` / `ffprobe-static` |
 | LibreOffice | Office documents | Optional system install (`soffice`) |
-| 7-Zip | Archives | Bundled via `7zip-bin` |
+| 7-Zip | Archives (extract + Create ZIP) | Bundled via `7zip-bin`; ZIP AES-256 via `-mem=AES256` |
 | sql.js | Settings / history | WASM shipped in app resources |
 
 ## Development

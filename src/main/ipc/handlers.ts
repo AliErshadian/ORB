@@ -43,6 +43,11 @@ import {
 } from './conversionHandlers'
 import { listQuickConvertProfiles } from '../storage/quickProfileStore'
 import { collectSupportedExtensions } from '../../shared/quickConvert'
+import {
+  handleArchiveCancelZip,
+  handleArchiveCreateZip,
+  handleArchiveResolveSources
+} from './archiveHandlers'
 
 function ok<T>(data: T): IpcResult<T> {
   return { ok: true, data }
@@ -394,6 +399,7 @@ export function registerIpcHandlers(): void {
       properties: ['openDirectory', 'createDirectory'],
       title: 'Choose output folder'
     }
+    // also used as "Add folder to ZIP" when caller wants a directory path only
     const result = win
       ? await dialog.showOpenDialog(win, options)
       : await dialog.showOpenDialog(options)
@@ -428,6 +434,22 @@ export function registerIpcHandlers(): void {
       if (valid) paths.push(valid)
     }
     return ok(paths)
+  })
+
+  handle(IpcChannels.DIALOG_PICK_ZIP_SOURCES, async (event) => {
+    const win = getSenderWindow(event) ?? getOrbWindow()
+    // Prefer multi file pick; folders via separate openDirectory when user chooses Add Folder.
+    const options: Electron.OpenDialogOptions = {
+      properties: ['openFile', 'multiSelections'],
+      title: 'Add files to ZIP'
+    }
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || result.filePaths.length === 0) {
+      return ok<string[]>([])
+    }
+    return ok(result.filePaths.slice(0, 100))
   })
 
   handle(IpcChannels.DIALOG_PICK_FOLDER_FILES, async (event) => {
@@ -604,6 +626,18 @@ export function registerIpcHandlers(): void {
 
   handle(IpcChannels.CONVERSION_DISCARD_OUTPUT, (_event, filePath) => {
     return handleConversionDiscardOutput(filePath)
+  })
+
+  handle(IpcChannels.ARCHIVE_RESOLVE_SOURCES, (_event, paths) => {
+    return handleArchiveResolveSources(paths)
+  })
+
+  handle(IpcChannels.ARCHIVE_CREATE_ZIP, async (_event, payload) => {
+    return handleArchiveCreateZip(payload)
+  })
+
+  handle(IpcChannels.ARCHIVE_CANCEL_ZIP, (_event, jobId) => {
+    return handleArchiveCancelZip(jobId)
   })
 
   handle(IpcChannels.HISTORY_LIST, (_event, limit) => {

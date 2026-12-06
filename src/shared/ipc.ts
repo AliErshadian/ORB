@@ -47,6 +47,12 @@ export const IpcChannels = {
   /** Delete an app-produced output file (must match a registered conversion output). */
   CONVERSION_DISCARD_OUTPUT: 'conversion:discard-output',
 
+  // Archive creation (Create ZIP)
+  ARCHIVE_RESOLVE_SOURCES: 'archive:resolve-sources',
+  ARCHIVE_CREATE_ZIP: 'archive:create-zip',
+  ARCHIVE_CANCEL_ZIP: 'archive:cancel-zip',
+  DIALOG_PICK_ZIP_SOURCES: 'dialog:pick-zip-sources',
+
   // History (Phase 8+)
   HISTORY_LIST: 'history:list',
   HISTORY_CLEAR: 'history:clear',
@@ -101,6 +107,10 @@ export const ALLOWED_INVOKE_CHANNELS: ReadonlySet<string> = new Set([
   IpcChannels.CONVERSION_RETRY_FAILED,
   IpcChannels.CONVERSION_QUEUE_STATUS,
   IpcChannels.CONVERSION_DISCARD_OUTPUT,
+  IpcChannels.ARCHIVE_RESOLVE_SOURCES,
+  IpcChannels.ARCHIVE_CREATE_ZIP,
+  IpcChannels.ARCHIVE_CANCEL_ZIP,
+  IpcChannels.DIALOG_PICK_ZIP_SOURCES,
   IpcChannels.HISTORY_LIST,
   IpcChannels.HISTORY_CLEAR,
   IpcChannels.HISTORY_DELETE,

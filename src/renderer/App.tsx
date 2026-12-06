@@ -8,6 +8,15 @@ import { RecommendationPanel } from './components/panels/RecommendationPanel'
 import { ConversionSettingsPanel } from './components/panels/ConversionSettingsPanel'
 import { CompressionSettingsPanel } from './components/panels/CompressionSettingsPanel'
 import { CompressionResultPanel } from './components/panels/CompressionResultPanel'
+import {
+  CreateZipPanel,
+  type CreateZipSettings,
+  type ZipSourceView
+} from './components/panels/CreateZipPanel'
+import {
+  CreateZipResultPanel,
+  type ZipResultSummary
+} from './components/panels/CreateZipResultPanel'
 import { ProgressPanel } from './components/panels/ProgressPanel'
 import { SuccessPanel } from './components/panels/SuccessPanel'
 import { BatchProgressPanel } from './components/panels/BatchProgressPanel'
@@ -46,6 +55,8 @@ type PanelView =
   | 'settings'
   | 'compressionSettings'
   | 'compressionResult'
+  | 'zipCreate'
+  | 'zipResult'
   | 'progress'
   | 'batch'
   | 'success'
@@ -56,7 +67,7 @@ type PanelView =
   | 'quickConfirm'
   | 'error'
 
-type WorkflowIntent = 'convert' | 'compress' | null
+type WorkflowIntent = 'convert' | 'compress' | 'zip' | null
 
 function prefersDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -85,6 +96,8 @@ export default function App(): JSX.Element {
   const [quickProfile, setQuickProfile] = useState<QuickConvertProfile | null>(null)
   const [statusToast, setStatusToast] = useState<string | null>(null)
   const [workflowIntent, setWorkflowIntent] = useState<WorkflowIntent>(null)
+  const [zipResult, setZipResult] = useState<ZipResultSummary | null>(null)
+  const [zipProgressLabel, setZipProgressLabel] = useState('archive.zip')
 
   useEffect(() => {
     let cancelled = false
@@ -129,10 +142,13 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     const offProgress = window.orb.on(IpcChannels.CONVERSION_PROGRESS, (...args) => {
-      setProgress(args[0] as ConversionProgress)
+      const next = args[0] as ConversionProgress
+      setProgress(next)
+      if (next.jobId) setJobId(next.jobId)
     })
     const offComplete = window.orb.on(IpcChannels.CONVERSION_COMPLETE, (...args) => {
       if (panel === 'batch') return
+      if (workflowIntent === 'zip') return
       const complete = args[0] as ConversionResult
       setResult(complete)
       setOrbState('success')
@@ -140,6 +156,8 @@ export default function App(): JSX.Element {
     })
     const offError = window.orb.on(IpcChannels.CONVERSION_ERROR, (...args) => {
       if (panel === 'batch') return
+      // ZIP creation awaits the invoke; result handling lives in startZipCreation.
+      if (workflowIntent === 'zip') return
       const failed = args[0] as ConversionResult
       if (failed.errorCode === 'CANCELLED') {
         setErrorMessage(t('errors.cancelled'))
@@ -178,6 +196,7 @@ export default function App(): JSX.Element {
     setBatchSnapshot(null)
     setQuickProfile(null)
     setWorkflowIntent(null)
+    setZipResult(null)
     setPanel('actionSelect')
     void window.orb.window.setSize('expanded')
   }, [])
@@ -238,6 +257,7 @@ export default function App(): JSX.Element {
     setQuickProfile(null)
     setStatusToast(null)
     setWorkflowIntent(null)
+    setZipResult(null)
     setPanel('none')
     setOrbState('idle')
     compactWhenPanelGone()
@@ -391,6 +411,13 @@ export default function App(): JSX.Element {
     setOrbState('suggestions')
   }, [analyzedFiles])
 
+  const chooseCreateZip = useCallback(() => {
+    setWorkflowIntent('zip')
+    setZipResult(null)
+    setPanel('zipCreate')
+    setOrbState('suggestions')
+  }, [])
+
   const openSettingsForFormat = useCallback((format: FormatId) => {
     setSelectedFormat(format)
     setPanel('settings')
@@ -532,9 +559,64 @@ export default function App(): JSX.Element {
     [analyzedFiles, finishJobResult, t]
   )
 
+  const startZipCreation = useCallback(
+    async (settings: CreateZipSettings, sources: ZipSourceView[]) => {
+      setErrorMessage(null)
+      setWorkflowIntent('zip')
+      setZipProgressLabel(settings.archiveFileName || 'archive.zip')
+      setPanel('progress')
+      setOrbState('converting')
+      setProgress({ jobId: '', progress: 0, stage: 'starting' })
+
+      const response = await window.orb.archive.createZip({
+        sources: sources.map((s) => s.path),
+        outputDirectory: settings.outputDirectory,
+        archiveFileName: settings.archiveFileName,
+        compression: settings.compression,
+        preserveStructure: settings.preserveStructure,
+        password: settings.password
+      })
+
+      if (!response.ok) {
+        setErrorMessage(response.error)
+        setOrbState('error')
+        setPanel('error')
+        return
+      }
+
+      setJobId(response.data.jobId)
+      const zip = response.data.result
+      if (zip.success && zip.outputPath && zip.outputSize != null) {
+        setZipResult({
+          outputPath: zip.outputPath,
+          sourceTotalSize: zip.sourceTotalSize,
+          outputSize: zip.outputSize,
+          fileCount: zip.fileCount
+        })
+        setOrbState('success')
+        setPanel('zipResult')
+        return
+      }
+
+      if (zip.cancelled || zip.errorCode === 'CANCELLED') {
+        setErrorMessage(t('errors.cancelled'))
+      } else {
+        setErrorMessage(zip.error ?? t('errors.generic'))
+      }
+      setOrbState('error')
+      setPanel('error')
+    },
+    [t]
+  )
+
   const cancelConversion = useCallback(async () => {
-    if (jobId) await window.orb.conversion.cancel(jobId)
-  }, [jobId])
+    if (!jobId) return
+    if (workflowIntent === 'zip') {
+      await window.orb.archive.cancelZip(jobId)
+      return
+    }
+    await window.orb.conversion.cancel(jobId)
+  }, [jobId, workflowIntent])
 
   const discardCompressedOutput = useCallback(async () => {
     if (!result?.outputPath) return
@@ -585,7 +667,22 @@ export default function App(): JSX.Element {
             files={analyzedFiles}
             onConvert={chooseConvert}
             onCompress={chooseCompress}
+            onCreateZip={chooseCreateZip}
             onCancel={clearAll}
+          />
+        )}
+
+        {panel === 'zipCreate' && (
+          <CreateZipPanel
+            key="zipCreate"
+            initialPaths={analyzedFiles.map((f) => f.path)}
+            defaultOutputDirectory={settings.defaultOutputDirectory || undefined}
+            onBack={() => {
+              setWorkflowIntent(null)
+              setPanel(analyzedFiles.length > 0 ? 'actionSelect' : 'none')
+            }}
+            onCancel={clearAll}
+            onStart={(s, sources) => void startZipCreation(s, sources)}
           />
         )}
 
@@ -638,10 +735,14 @@ export default function App(): JSX.Element {
           />
         )}
 
-        {panel === 'progress' && primaryFile && (
+        {panel === 'progress' && (primaryFile || workflowIntent === 'zip') && (
           <ProgressPanel
             key="progress"
-            fileName={primaryFile.name}
+            fileName={
+              workflowIntent === 'zip'
+                ? zipProgressLabel
+                : (primaryFile?.name ?? zipProgressLabel)
+            }
             progress={progress?.progress ?? 0}
             stage={progress?.stage ?? 'working'}
             onCancel={cancelConversion}
@@ -701,6 +802,26 @@ export default function App(): JSX.Element {
               setOrbState('suggestions')
             }}
             onDiscard={() => void discardCompressedOutput()}
+            onDone={clearAll}
+          />
+        )}
+
+        {panel === 'zipResult' && zipResult && (
+          <CreateZipResultPanel
+            key="zipResult"
+            result={zipResult}
+            onOpenZip={() => {
+              void window.orb.app.openPath(zipResult.outputPath)
+            }}
+            onOpenFolder={() => {
+              void window.orb.app.showItemInFolder(zipResult.outputPath)
+            }}
+            onCreateAnother={() => {
+              setZipResult(null)
+              setWorkflowIntent('zip')
+              setPanel('zipCreate')
+              setOrbState('suggestions')
+            }}
             onDone={clearAll}
           />
         )}

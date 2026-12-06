@@ -11,6 +11,7 @@ interface ActionSelectionPanelProps {
   files: FileAnalysis[]
   onConvert: () => void
   onCompress: () => void
+  onCreateZip: () => void
   onCancel: () => void
 }
 
@@ -25,6 +26,7 @@ export function ActionSelectionPanel({
   files,
   onConvert,
   onCompress,
+  onCreateZip,
   onCancel
 }: ActionSelectionPanelProps): JSX.Element {
   const { t } = useTranslation()
@@ -124,6 +126,17 @@ export function ActionSelectionPanel({
                 : t('actions.compressHint')
               : unsupportedReason ?? t('actions.unsupportedCompress')}
           </div>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
+          className="rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/20 to-orange-500/10 px-3 py-3 text-start"
+          onClick={onCreateZip}
+        >
+          <div className="text-sm font-semibold text-slate-50">{t('actions.createZip')}</div>
+          <div className="mt-0.5 text-[11px] text-slate-400">{t('actions.createZipHint')}</div>
         </motion.button>
       </div>
     </motion.div>

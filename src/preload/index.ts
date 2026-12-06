@@ -115,6 +115,37 @@ export interface OrbApi {
     pickFolderFiles: () => Promise<
       IpcResult<{ folderPath: string; files: string[]; truncated: boolean } | null>
     >
+    pickZipSources: () => Promise<IpcResult<string[]>>
+  }
+  archive: {
+    resolveSources: (paths: string[]) => Promise<
+      IpcResult<
+        Array<{ path: string; name: string; isDirectory: boolean; size: number }>
+      >
+    >
+    createZip: (payload: {
+      sources: string[]
+      outputDirectory?: string
+      archiveFileName?: string
+      compression?: 'store' | 'fast' | 'normal' | 'maximum'
+      preserveStructure?: boolean
+      password?: string
+    }) => Promise<
+      IpcResult<{
+        jobId: string
+        result: {
+          success: boolean
+          outputPath?: string
+          sourceTotalSize: number
+          outputSize?: number
+          fileCount: number
+          error?: string
+          errorCode?: string
+          cancelled?: boolean
+        }
+      }>
+    >
+    cancelZip: (jobId: string) => Promise<IpcResult<boolean>>
   }
   quickProfile: {
     list: (limit?: number) => Promise<IpcResult<QuickConvertProfile[]>>
@@ -184,7 +215,13 @@ const api: OrbApi = {
   dialog: {
     pickDirectory: () => invoke(IpcChannels.DIALOG_PICK_DIRECTORY),
     pickFiles: () => invoke(IpcChannels.DIALOG_PICK_FILES),
-    pickFolderFiles: () => invoke(IpcChannels.DIALOG_PICK_FOLDER_FILES)
+    pickFolderFiles: () => invoke(IpcChannels.DIALOG_PICK_FOLDER_FILES),
+    pickZipSources: () => invoke(IpcChannels.DIALOG_PICK_ZIP_SOURCES)
+  },
+  archive: {
+    resolveSources: (paths) => invoke(IpcChannels.ARCHIVE_RESOLVE_SOURCES, paths),
+    createZip: (payload) => invoke(IpcChannels.ARCHIVE_CREATE_ZIP, payload),
+    cancelZip: (jobId) => invoke(IpcChannels.ARCHIVE_CANCEL_ZIP, jobId)
   },
   quickProfile: {
     list: (limit) => invoke(IpcChannels.QUICK_PROFILE_LIST, limit)
