@@ -44,6 +44,8 @@ export const SIGNATURE_RULES: SignatureRule[] = [
   { format: 'zip', offset: 0, bytes: [0x50, 0x4b, 0x05, 0x06], priority: 55 },
   { format: '7z', offset: 0, bytes: [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], priority: 100 },
   { format: 'gz', offset: 0, bytes: [0x1f, 0x8b], priority: 100 },
+  // RAR 1.5–4.x / RAR 5 share the "Rar!" magic prefix
+  { format: 'rar', offset: 0, bytes: [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07], priority: 100 },
   { format: 'pdf', offset: 0, bytes: [0x25, 0x50, 0x44, 0x46], priority: 100 }, // %PDF
 
   // Matroska / WebM

@@ -99,7 +99,7 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
   - DOCX → TXT (OOXML via JSZip)
   - XLSX ↔ CSV / CSV → TXT (`xlsx`)
 - LibreOffice headless integration when installed (`soffice`) for DOCX/ODT/PPTX/XLSX → PDF and related office conversions
-- Archive adapter via bundled `7zip-bin` (ZIP / 7Z / TAR / GZ), extract-then-repack
+- Archive adapter via bundled `7zip-bin` (ZIP / 7Z / TAR / GZ) plus RAR extract via `node-unrar-js` (RAR→ZIP/7Z/TAR; RAR creation not supported)
 - Document & archive settings panels
 - Clear `MISSING_ENGINE` when LibreOffice is required but absent
 - Integration tests for TXT→PDF, PDF→TXT, DOCX→TXT, CSV↔XLSX, ZIP→7Z

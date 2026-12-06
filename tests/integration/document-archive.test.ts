@@ -235,4 +235,34 @@ describe.skipIf(!has7z)('archiveAdapter real conversion', () => {
   it('rejects unsupported archive pairs', () => {
     expect(archiveAdapter.supports('zip', 'png')).toBe(false)
   })
+
+  it('supports RAR as extract-only input', () => {
+    expect(archiveAdapter.supports('rar', 'zip')).toBe(true)
+    expect(archiveAdapter.supports('rar', '7z')).toBe(true)
+    expect(archiveAdapter.supports('zip', 'rar')).toBe(false)
+    expect(archiveAdapter.supports('rar', 'rar')).toBe(false)
+  })
+
+  it('converts RAR to ZIP', async () => {
+    const rarPath = join(__dirname, '..', 'fixtures', 'sample.rar')
+    expect(existsSync(rarPath)).toBe(true)
+
+    const dir = mkdtempSync(join(tmpdir(), 'orb-rar-'))
+    const outZip = join(dir, 'from-rar.zip')
+    const result = await archiveAdapter.convert({
+      jobId: randomUUID(),
+      sourcePath: rarPath,
+      sourceFormat: 'rar',
+      outputFormat: 'zip',
+      outputPath: outZip,
+      settings: { compressionLevel: 5 }
+    })
+
+    expect(result.success).toBe(true)
+    expect(existsSync(result.outputPath!)).toBe(true)
+    expect(matchSignatures(readFileSync(result.outputPath!))).toBe('zip')
+    expect(statSync(result.outputPath!).size).toBeGreaterThan(20)
+
+    unlinkSync(result.outputPath!)
+  }, 120000)
 })

@@ -3,6 +3,7 @@ import { basename, join } from 'path'
 import type { FormatId } from '../../../shared/formats'
 import { isConversionSupported } from '../../recommendation/compatibility'
 import { getSevenZipPath, runSevenZip } from '../engines/sevenZip'
+import { extractRarArchive } from '../engines/unrar'
 import {
   assertSafeArchiveMembers,
   parseSevenZipTechnicalListing
@@ -22,7 +23,10 @@ import type {
 } from '../types'
 import { DEFAULT_ARCHIVE_SETTINGS } from '../types'
 
-const ARCHIVE_FORMATS: FormatId[] = ['zip', '7z', 'tar', 'gz']
+/** Formats we can extract from. RAR uses node-unrar-js; others use 7za. */
+const ARCHIVE_INPUTS: FormatId[] = ['zip', '7z', 'tar', 'gz', 'rar']
+/** Formats we can create (7za cannot write RAR). */
+const ARCHIVE_OUTPUTS: FormatId[] = ['zip', '7z', 'tar', 'gz']
 
 function asArchiveSettings(raw: ConversionRequest['settings']): ArchiveConversionSettings {
   const s = raw as Partial<ArchiveConversionSettings>
@@ -54,8 +58,9 @@ export const archiveAdapter: ConversionAdapter = {
   category: 'archive',
 
   supports(input: FormatId, output: FormatId): boolean {
+    // RAR→* still needs 7za to repack the extracted tree.
     if (!getSevenZipPath()) return false
-    if (!ARCHIVE_FORMATS.includes(input) || !ARCHIVE_FORMATS.includes(output)) return false
+    if (!ARCHIVE_INPUTS.includes(input) || !ARCHIVE_OUTPUTS.includes(output)) return false
     return isConversionSupported(input, output)
   },
 
@@ -106,57 +111,76 @@ export const archiveAdapter: ConversionAdapter = {
         message: 'Inspecting archive'
       })
 
-      // Preflight listing — reject Zip-Slip / bombs / encryption before writing any files.
-      const listed = await runSevenZip({
-        args: ['l', '-slt', '-y', request.sourcePath],
-        signal,
-        timeoutMs: 60_000
-      })
-      if (listed.cancelled) return fail('Conversion cancelled', 'CANCELLED')
-      if (listed.code !== 0) {
-        return fail(
-          listed.stderr.trim() || listed.stdout.trim() || 'Archive listing failed',
-          'CONVERSION_FAILED'
-        )
-      }
-      try {
-        const members = parseSevenZipTechnicalListing(listed.stdout)
-        assertSafeArchiveMembers(members)
-      } catch (error) {
-        return fail(
-          error instanceof Error ? error.message : 'Unsafe archive contents',
-          'UNSAFE_ARCHIVE'
-        )
-      }
-
       onProgress?.({
         jobId: request.jobId,
         progress: 0.2,
         stage: 'extracting',
-        message: 'Extracting archive'
+        message:
+          request.sourceFormat === 'rar'
+            ? 'Extracting RAR archive'
+            : 'Extracting archive'
       })
 
-      const extract = await runSevenZip({
-        args: ['x', request.sourcePath, `-o${extractDir}`, '-y'],
-        signal,
-        timeoutMs: 180_000
-      })
+      if (request.sourceFormat === 'rar') {
+        try {
+          await extractRarArchive(request.sourcePath, extractDir, signal)
+        } catch (error) {
+          if (error && typeof error === 'object' && 'code' in error && (error as { code: string }).code === 'CANCELLED') {
+            return fail('Conversion cancelled', 'CANCELLED')
+          }
+          const message = error instanceof Error ? error.message : 'RAR extraction failed'
+          const code =
+            /password|Unsafe|exceeded|Multi-volume|size limit/i.test(message)
+              ? 'UNSAFE_ARCHIVE'
+              : 'CONVERSION_FAILED'
+          return fail(message, code)
+        }
+      } else {
+        // Preflight listing — reject Zip-Slip / bombs / encryption before writing any files.
+        const listed = await runSevenZip({
+          args: ['l', '-slt', '-y', request.sourcePath],
+          signal,
+          timeoutMs: 60_000
+        })
+        if (listed.cancelled) return fail('Conversion cancelled', 'CANCELLED')
+        if (listed.code !== 0) {
+          return fail(
+            listed.stderr.trim() || listed.stdout.trim() || 'Archive listing failed',
+            'CONVERSION_FAILED'
+          )
+        }
+        try {
+          const members = parseSevenZipTechnicalListing(listed.stdout)
+          assertSafeArchiveMembers(members)
+        } catch (error) {
+          return fail(
+            error instanceof Error ? error.message : 'Unsafe archive contents',
+            'UNSAFE_ARCHIVE'
+          )
+        }
 
-      if (extract.cancelled) return fail('Conversion cancelled', 'CANCELLED')
-      if (extract.code !== 0) {
-        return fail(
-          extract.stderr.trim() || extract.stdout.trim() || 'Archive extraction failed',
-          'CONVERSION_FAILED'
-        )
-      }
+        const extract = await runSevenZip({
+          args: ['x', request.sourcePath, `-o${extractDir}`, '-y'],
+          signal,
+          timeoutMs: 180_000
+        })
 
-      try {
-        assertSafeExtractedTree(extractDir)
-      } catch (error) {
-        return fail(
-          error instanceof Error ? error.message : 'Unsafe archive contents',
-          'UNSAFE_ARCHIVE'
-        )
+        if (extract.cancelled) return fail('Conversion cancelled', 'CANCELLED')
+        if (extract.code !== 0) {
+          return fail(
+            extract.stderr.trim() || extract.stdout.trim() || 'Archive extraction failed',
+            'CONVERSION_FAILED'
+          )
+        }
+
+        try {
+          assertSafeExtractedTree(extractDir)
+        } catch (error) {
+          return fail(
+            error instanceof Error ? error.message : 'Unsafe archive contents',
+            'UNSAFE_ARCHIVE'
+          )
+        }
       }
 
       onProgress?.({

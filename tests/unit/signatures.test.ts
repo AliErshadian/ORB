@@ -24,6 +24,11 @@ describe('matchSignatures', () => {
     expect(matchSignatures(buf)).toBe('pdf')
   })
 
+  it('detects RAR magic bytes', () => {
+    const buf = Buffer.from([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00, 0xcf])
+    expect(matchSignatures(buf)).toBe('rar')
+  })
+
   it('detects FLAC magic bytes', () => {
     const buf = Buffer.from('fLaC........', 'ascii')
     expect(matchSignatures(buf)).toBe('flac')

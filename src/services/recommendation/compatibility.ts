@@ -46,7 +46,9 @@ const COMPATIBILITY: Partial<Record<FormatId, FormatId[]>> = {
   zip: ['7z', 'tar', 'zip'],
   '7z': ['zip', 'tar', '7z'],
   tar: ['zip', '7z', 'gz', 'tar'],
-  gz: ['zip', 'tar', 'gz']
+  gz: ['zip', 'tar', 'gz'],
+  // RAR is extract-only (creation requires proprietary RAR tools)
+  rar: ['zip', '7z', 'tar']
 }
 
 export function getCompatibleOutputs(input: FormatId): FormatId[] {

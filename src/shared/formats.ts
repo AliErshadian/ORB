@@ -40,6 +40,7 @@ export type FormatId =
   | '7z'
   | 'tar'
   | 'gz'
+  | 'rar'
   | 'unknown'
 
 export interface FormatDefinition {
@@ -273,6 +274,13 @@ export const FORMAT_DEFINITIONS: Record<Exclude<FormatId, 'unknown'>, FormatDefi
     label: 'GZ',
     mimeTypes: ['application/gzip', 'application/x-gzip'],
     extensions: ['.gz']
+  },
+  rar: {
+    id: 'rar',
+    category: 'archive',
+    label: 'RAR',
+    mimeTypes: ['application/vnd.rar', 'application/x-rar-compressed'],
+    extensions: ['.rar']
   }
 }
 
