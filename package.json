@@ -149,5 +149,10 @@
     "portable": {
       "artifactName": "${productName}-Portable-${version}-${os}-${arch}.${ext}"
     }
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "esbuild@0.21.5": true,
+    "ffmpeg-static@5.2.0": true
   }
 }
