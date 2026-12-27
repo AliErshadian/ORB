@@ -142,6 +142,8 @@
     "privacy": "بدون آپلود. بدون پردازش ابری. فایل‌ها روی دستگاه شما می‌مانند.",
     "stack": "ساخته‌شده با Electron، React، Sharp، FFmpeg و موتورهای تبدیل ماژولار.",
     "license": "مجوز MIT",
+    "copyright": "حق نشر © ۲۰۲۶ ORB Converter",
+    "thirdParty": "موتورهای همراه مجوز خود را دارند، از جمله FFmpeg با GPL، ‏7-Zip و libheif با LGPL، و Sharp با Apache-2.0. فایل‌های LICENSE و THIRD_PARTY_NOTICES.md در پوشه نصب را ببینید.",
     "close": "بستن"
   },
   "errors": {

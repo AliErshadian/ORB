@@ -142,6 +142,8 @@
     "privacy": "No uploads. No cloud processing. Files stay on your machine.",
     "stack": "Built with Electron, React, Sharp, FFmpeg, and modular conversion engines.",
     "license": "MIT License",
+    "copyright": "Copyright © 2026 ORB Converter",
+    "thirdParty": "Bundled engines keep their own licenses, including GPL FFmpeg, LGPL 7-Zip and libheif, and Apache-2.0 Sharp. See LICENSE and THIRD_PARTY_NOTICES.md in the install folder.",
     "close": "Close"
   },
   "errors": {

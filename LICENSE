@@ -19,3 +19,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+ORB Converter application source is licensed under the MIT License above.
+
+Bundled conversion engines and libraries keep their own licenses, including
+GPL-3.0 FFmpeg/FFprobe binaries, LGPL 7-Zip and libheif, Apache-2.0 Sharp,
+and the UnRAR restriction for RAR extraction. See THIRD_PARTY_NOTICES.md
+and the licenses/ folder.

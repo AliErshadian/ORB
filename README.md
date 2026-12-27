@@ -164,4 +164,9 @@ Security baseline:
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+ORB Converter source is MIT — see [LICENSE](./LICENSE).
+
+Packaged builds also ship third-party engines with their own licenses,
+including GPL FFmpeg/FFprobe, LGPL 7-Zip and libheif, Apache-2.0 Sharp, and
+the UnRAR restriction for RAR extraction. See
+[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

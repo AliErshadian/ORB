@@ -45,6 +45,8 @@ export function AboutPanel({ version, onClose }: AboutPanelProps): JSX.Element {
       <div className="text-[10px] uppercase tracking-wider text-slate-500">
         {t('about.license')}
       </div>
+      <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{t('about.copyright')}</p>
+      <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{t('about.thirdParty')}</p>
     </motion.div>
   )
 }

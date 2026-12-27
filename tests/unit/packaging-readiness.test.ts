@@ -29,4 +29,13 @@ describe('packaging readiness', () => {
       existsSync(join(process.cwd(), 'node_modules/sql.js/dist/sql-wasm.wasm'))
     ).toBe(true)
   })
+
+  it('ships application and third-party license files', () => {
+    expect(existsSync(join(process.cwd(), 'LICENSE'))).toBe(true)
+    expect(existsSync(join(process.cwd(), 'THIRD_PARTY_NOTICES.md'))).toBe(true)
+    expect(existsSync(join(process.cwd(), 'licenses/FFmpeg-GPL-3.0.txt'))).toBe(true)
+    expect(existsSync(join(process.cwd(), 'licenses/7-Zip-LGPL.txt'))).toBe(true)
+    expect(existsSync(join(process.cwd(), 'licenses/UnRAR.txt'))).toBe(true)
+    expect(existsSync(join(process.cwd(), 'licenses/libheif-LGPL-3.0.txt'))).toBe(true)
+  })
 })
