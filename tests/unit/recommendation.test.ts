@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getCompatibleOutputs, isConversionSupported } from '../../src/services/recommendation/compatibility'
-import { recommendForFile } from '../../src/services/recommendation/engine'
+import { recommendForBatch, recommendForFile, recommendForFiles } from '../../src/services/recommendation/engine'
 import type { FileAnalysis } from '../../src/services/detection/types'
 
 function analysis(partial: Partial<FileAnalysis> & Pick<FileAnalysis, 'format' | 'category'>): FileAnalysis {
@@ -99,5 +99,32 @@ describe('recommendForFile', () => {
     )
     expect(result.unsupported).toBe(true)
     expect(result.recommendations).toHaveLength(0)
+  })
+})
+
+describe('recommendForBatch', () => {
+  it('prefers formats every file in the batch can convert to', () => {
+    const results = recommendForFiles([
+      analysis({
+        format: 'png',
+        category: 'image',
+        name: 'logo.png',
+        path: 'C:\\tmp\\logo.png',
+        image: { width: 800, height: 600, hasAlpha: true }
+      }),
+      analysis({
+        format: 'jpg',
+        category: 'image',
+        name: 'photo.jpg',
+        path: 'C:\\tmp\\photo.jpg',
+        image: { width: 1200, height: 800, hasAlpha: false }
+      })
+    ])
+
+    const batch = recommendForBatch(results)
+    expect(batch.length).toBeGreaterThan(0)
+    expect(batch.every((rec) => isConversionSupported('png', rec.format))).toBe(true)
+    expect(batch.every((rec) => isConversionSupported('jpg', rec.format))).toBe(true)
+    expect(batch.map((rec) => rec.format)).toEqual(expect.arrayContaining(['webp']))
   })
 })

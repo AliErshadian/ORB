@@ -1,6 +1,10 @@
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import type { FormatRecommendation, RecommendationResult } from '../../../services/recommendation'
+import {
+  recommendForBatch,
+  type FormatRecommendation,
+  type RecommendationResult
+} from '../../../services/recommendation'
 import type { FormatId } from '@shared/formats'
 
 interface RecommendationPanelProps {
@@ -20,7 +24,10 @@ export function RecommendationPanel({
 }: RecommendationPanelProps): JSX.Element {
   const { t } = useTranslation()
   const primary = results[0]
-  const recs = primary?.recommendations ?? []
+  const recs = recommendForBatch(results)
+  const isBatch = results.length > 1
+  const formats = new Set(results.map((result) => result.source.format))
+  const mixedFormats = formats.size > 1
 
   return (
     <motion.div
@@ -36,12 +43,20 @@ export function RecommendationPanel({
             {t('recommendations.title')}
           </div>
           <div className="text-sm font-medium text-slate-50">
-            {primary?.source.name ?? 'File'}
+            {isBatch
+              ? t('actions.fileCount', { count: results.length })
+              : (primary?.source.name ?? 'File')}
           </div>
           <div className="text-[11px] text-slate-400">
-            {t('recommendations.detectedAs', {
-              format: primary?.source.format.toUpperCase()
-            })}
+            {isBatch
+              ? mixedFormats
+                ? t('recommendations.mixedFormats')
+                : t('recommendations.detectedAs', {
+                    format: primary?.source.format.toUpperCase()
+                  })
+              : t('recommendations.detectedAs', {
+                  format: primary?.source.format.toUpperCase()
+                })}
           </div>
         </div>
         <div className="flex gap-1">
@@ -62,7 +77,7 @@ export function RecommendationPanel({
         </div>
       </div>
 
-      {primary?.unsupported || recs.length === 0 ? (
+      {recs.length === 0 ? (
         <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 px-3 py-3 text-xs text-amber-100">
           {t('recommendations.unsupported')}
         </div>

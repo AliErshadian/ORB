@@ -28,11 +28,13 @@
     "configure": "Configure {{format}}",
     "selectFormat": "Select a format",
     "unsupported": "No supported conversions for this file type yet.",
+    "mixedFormats": "Mixed formats — showing conversions that fit this batch",
     "top": "top"
   },
   "settingsPanel": {
     "title": "Settings",
     "conversion": "Conversion settings",
+    "batchTitle": "{{count}} files → {{format}}",
     "start": "Start conversion",
     "quality": "Quality",
     "width": "Width",
@@ -137,7 +139,8 @@
     "dismiss": "Dismiss",
     "generic": "Something went wrong",
     "cancelled": "Conversion cancelled",
-    "noCompatible": "No files support the selected output format"
+    "noCompatible": "No files support the selected output format",
+    "noDroppedFiles": "No readable files were dropped."
   },
   "quickActions": {
     "title": "Quick Actions",
@@ -162,7 +165,7 @@
     "chooseFormat": "Choose format",
     "noProfile": "No compatible Quick Convert profile yet — pick a format.",
     "folderEmpty": "No supported files in this folder (subfolders are not scanned).",
-    "folderTruncated": "Showing the first 50 supported files in this folder."
+    "folderTruncated": "Showing the first {{count}} supported files in this folder."
   },
   "actions": {
     "title": "Choose an action",
@@ -175,6 +178,7 @@
     "createZipHint": "Pack files and folders into a standard ZIP",
     "cancel": "Cancel",
     "fileCount": "{{count}} files selected",
+    "dropMore": "Drop more files or folders to add them",
     "unsupportedCompress": "Compression is not available for this file type"
   },
   "zip": {

@@ -78,6 +78,8 @@ export function ActionSelectionPanel({
         </button>
       </div>
 
+      <p className="mb-2 text-[11px] text-slate-500">{t('actions.dropMore')}</p>
+
       <div className="mb-3 max-h-28 space-y-1.5 overflow-auto">
         {files.map((file) => (
           <div

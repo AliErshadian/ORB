@@ -46,6 +46,7 @@ import type {
 } from '../services/conversion/types'
 import type { BatchSnapshot } from '@shared/jobs'
 import { IpcChannels } from '@shared/ipc'
+import { MAX_SELECTED_FILES } from '@shared/limits'
 
 type PanelView =
   | 'none'
@@ -73,6 +74,32 @@ function prefersDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
+function pathKey(filePath: string): string {
+  return filePath.replace(/\//g, '\\').toLowerCase()
+}
+
+function mergePaths(existing: string[], incoming: string[]): string[] {
+  const seen = new Set(existing.map(pathKey))
+  const next = [...existing]
+  for (const item of incoming) {
+    const key = pathKey(item)
+    if (seen.has(key)) continue
+    seen.add(key)
+    next.push(item)
+    if (next.length >= MAX_SELECTED_FILES) break
+  }
+  return next
+}
+
+function mergeAnalyses(existing: FileAnalysis[], incoming: FileAnalysis[]): FileAnalysis[] {
+  const map = new Map(existing.map((file) => [pathKey(file.path), file]))
+  for (const file of incoming) {
+    map.set(pathKey(file.path), file)
+    if (map.size >= MAX_SELECTED_FILES) break
+  }
+  return Array.from(map.values())
+}
+
 function applyThemeClass(theme: ThemeMode): void {
   const dark = theme === 'dark' || (theme === 'system' && prefersDark())
   document.documentElement.classList.toggle('dark', dark)
@@ -86,6 +113,7 @@ export default function App(): JSX.Element {
   const [ready, setReady] = useState(false)
   const [version, setVersion] = useState('0.1.0')
   const [analyzedFiles, setAnalyzedFiles] = useState<FileAnalysis[]>([])
+  const [droppedPaths, setDroppedPaths] = useState<string[]>([])
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [panel, setPanel] = useState<PanelView>('none')
   const [selectedFormat, setSelectedFormat] = useState<FormatId | null>(null)
@@ -185,9 +213,37 @@ export default function App(): JSX.Element {
 
   const primaryFile = analyzedFiles[0]
   const isBatch = analyzedFiles.length > 1
+  const panelRef = useRef<PanelView>('none')
+  const analyzedFilesRef = useRef<FileAnalysis[]>([])
+  const droppedPathsRef = useRef<string[]>([])
+  panelRef.current = panel
+  analyzedFilesRef.current = analyzedFiles
+  droppedPathsRef.current = droppedPaths
 
-  const handleAnalyzed = useCallback((files: FileAnalysis[]) => {
-    setAnalyzedFiles(files)
+  const handleAnalyzed = useCallback((files: FileAnalysis[], sourcePaths: string[] = []) => {
+    if (panelRef.current === 'progress' || panelRef.current === 'batch') return
+
+    const mergeable = new Set<PanelView>([
+      'actionSelect',
+      'detection',
+      'recommendations',
+      'settings',
+      'compressionSettings'
+    ])
+    const canMerge =
+      analyzedFilesRef.current.length > 0 && mergeable.has(panelRef.current)
+
+    const nextFiles = canMerge
+      ? mergeAnalyses(analyzedFilesRef.current, files)
+      : files
+    const incomingSources =
+      sourcePaths.length > 0 ? sourcePaths : files.map((file) => file.path)
+    const nextSources = canMerge
+      ? mergePaths(droppedPathsRef.current, incomingSources)
+      : incomingSources
+
+    setAnalyzedFiles(nextFiles)
+    setDroppedPaths(nextSources)
     setErrorMessage(null)
     setSelectedFormat(null)
     setResult(null)
@@ -202,8 +258,23 @@ export default function App(): JSX.Element {
   }, [])
 
   const handleError = useCallback((message: string) => {
+    const mergeable = new Set<PanelView>([
+      'actionSelect',
+      'detection',
+      'recommendations',
+      'settings',
+      'compressionSettings'
+    ])
+    if (analyzedFilesRef.current.length > 0 && mergeable.has(panelRef.current)) {
+      setStatusToast(message)
+      setErrorMessage(null)
+      setOrbState('suggestions')
+      void window.orb.window.setSize('expanded')
+      return
+    }
     setErrorMessage(message)
     setAnalyzedFiles([])
+    setDroppedPaths([])
     setPanel('error')
   }, [])
 
@@ -227,7 +298,7 @@ export default function App(): JSX.Element {
         handleError(t('errors.generic'))
         return null
       }
-      handleAnalyzed(response.data)
+      handleAnalyzed(response.data, paths)
       setOrbState('suggestions')
       return response.data
     },
@@ -248,6 +319,7 @@ export default function App(): JSX.Element {
 
   const returnToOrb = useCallback(() => {
     setAnalyzedFiles([])
+    setDroppedPaths([])
     setErrorMessage(null)
     setSelectedFormat(null)
     setResult(null)
@@ -362,9 +434,10 @@ export default function App(): JSX.Element {
             return
           }
           if (picked.data.truncated) {
-            setStatusToast(t('quickActions.folderTruncated'))
+            setStatusToast(t('quickActions.folderTruncated', { count: MAX_SELECTED_FILES }))
           }
-          await analyzePaths(picked.data.files)
+          const files = await analyzePaths(picked.data.files)
+          if (files) setDroppedPaths([picked.data.folderPath])
           return
         }
         case 'history':
@@ -675,7 +748,9 @@ export default function App(): JSX.Element {
         {panel === 'zipCreate' && (
           <CreateZipPanel
             key="zipCreate"
-            initialPaths={analyzedFiles.map((f) => f.path)}
+            initialPaths={
+              droppedPaths.length > 0 ? droppedPaths : analyzedFiles.map((f) => f.path)
+            }
             defaultOutputDirectory={settings.defaultOutputDirectory || undefined}
             onBack={() => {
               setWorkflowIntent(null)
@@ -713,6 +788,7 @@ export default function App(): JSX.Element {
           <ConversionSettingsPanel
             key="settings"
             file={primaryFile}
+            fileCount={analyzedFiles.length}
             outputFormat={selectedFormat}
             defaultQuality={settings.defaultQuality}
             onBack={() => setPanel('recommendations')}

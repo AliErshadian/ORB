@@ -58,3 +58,42 @@ export function recommendForFile(analysis: FileAnalysis): RecommendationResult {
 export function recommendForFiles(analyses: FileAnalysis[]): RecommendationResult[] {
   return analyses.map(recommendForFile)
 }
+
+/**
+ * Rank output formats for a multi-file drop.
+ * Prefer formats every file can convert to; otherwise keep formats that
+ * cover the largest share of the batch.
+ */
+export function recommendForBatch(results: RecommendationResult[]): FormatRecommendation[] {
+  if (results.length === 0) return []
+  if (results.length === 1) return results[0].recommendations
+
+  const tallies = new Map<
+    FormatId,
+    { rec: FormatRecommendation; count: number; score: number }
+  >()
+
+  for (const result of results) {
+    for (const rec of result.recommendations) {
+      const current = tallies.get(rec.format)
+      if (!current) {
+        tallies.set(rec.format, { rec, count: 1, score: rec.score })
+      } else {
+        current.count += 1
+        current.score += rec.score
+      }
+    }
+  }
+
+  const total = results.length
+  const ranked = [...tallies.values()].sort(
+    (a, b) => b.count - a.count || b.score - a.score
+  )
+  const shared = ranked.filter((item) => item.count === total)
+  const pool = shared.length > 0 ? shared : ranked
+
+  return pool.map((item, index) => ({
+    ...item.rec,
+    recommended: index < 3
+  }))
+}

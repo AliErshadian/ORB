@@ -4,7 +4,7 @@ import type { OrbState } from '@shared/types'
 
 interface UseFileDropOptions {
   onStateChange: (state: OrbState) => void
-  onAnalyzed: (files: FileAnalysis[]) => void
+  onAnalyzed: (files: FileAnalysis[], sourcePaths: string[]) => void
   onError: (message: string) => void
 }
 
@@ -131,7 +131,7 @@ export function useFileDrop({
             return
           }
 
-          onAnalyzed(result.data)
+          onAnalyzed(result.data, paths)
           onStateChange('suggestions')
         } catch (error) {
           onStateChange('error')

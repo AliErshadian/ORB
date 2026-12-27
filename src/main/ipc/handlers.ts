@@ -43,6 +43,7 @@ import {
 } from './conversionHandlers'
 import { listQuickConvertProfiles } from '../storage/quickProfileStore'
 import { collectSupportedExtensions } from '../../shared/quickConvert'
+import { MAX_SELECTED_FILES } from '../../shared/limits'
 import {
   handleArchiveCancelZip,
   handleArchiveCreateZip,
@@ -429,7 +430,7 @@ export function registerIpcHandlers(): void {
       return ok<string[]>([])
     }
     const paths: string[] = []
-    for (const filePath of result.filePaths.slice(0, 50)) {
+    for (const filePath of result.filePaths.slice(0, MAX_SELECTED_FILES)) {
       const valid = validateExistingFilePath(filePath)
       if (valid) paths.push(valid)
     }
@@ -449,7 +450,7 @@ export function registerIpcHandlers(): void {
     if (result.canceled || result.filePaths.length === 0) {
       return ok<string[]>([])
     }
-    return ok(result.filePaths.slice(0, 100))
+    return ok(result.filePaths.slice(0, MAX_SELECTED_FILES))
   })
 
   handle(IpcChannels.DIALOG_PICK_FOLDER_FILES, async (event) => {
@@ -468,7 +469,7 @@ export function registerIpcHandlers(): void {
     if (!folderPath) return fail('Invalid directory', 'INVALID_PATH')
 
     const allowed = new Set(collectSupportedExtensions())
-    const maxFiles = 50
+    const maxFiles = MAX_SELECTED_FILES
     const files: string[] = []
     let truncated = false
     try {

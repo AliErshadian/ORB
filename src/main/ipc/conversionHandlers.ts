@@ -15,6 +15,7 @@ import type { FormatId } from '../../shared/formats'
 import { FORMAT_DEFINITIONS } from '../../shared/formats'
 import type { IpcResult } from '../../shared/types'
 import type { BatchSnapshot, BatchStartPayload } from '../../shared/jobs'
+import { MAX_SELECTED_FILES } from '../../shared/limits'
 import { isConversionSupported, categoryOf } from '../../services/recommendation/compatibility'
 import { conversionManager } from '../../services/conversion/manager'
 import { buildOutputPath } from '../../services/conversion/pathUtils'
@@ -382,8 +383,12 @@ export function handleConversionStartBatch(
   }
 
   const body = payload as BatchStartPayload
-  if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 100) {
-    return fail('Batch must contain 1–100 items', 'INVALID_ARGS')
+  if (
+    !Array.isArray(body.items) ||
+    body.items.length === 0 ||
+    body.items.length > MAX_SELECTED_FILES
+  ) {
+    return fail(`Batch must contain 1–${MAX_SELECTED_FILES} items`, 'INVALID_ARGS')
   }
 
   const settings = getSettings()

@@ -6,7 +6,7 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 
 ### Drop workflow
 
-1. Drop (or pick) one or more files onto the Orb.
+1. Drop (or pick) one or more files onto the Orb. Folders expand to top-level supported files. Drop more items onto the action panel to add them to the batch.
 2. ORB analyzes signatures and shows a **three-action** chooser:
    - **Convert Format** — recommendation → settings → conversion pipeline.
    - **Compress File** — same-format re-encode with presets (never overwrites the original).
@@ -26,7 +26,7 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 - Rejects symbolic links and unsafe archive paths; verifies the ZIP with 7-Zip after creation
 - EN/FA localization with RTL for Persian
 - Unit + integration tests cover planning, structure, duplicates, Unicode/Persian names, password ZIPs, integrity, and cancellation cleanup
-- Verified: `npm run typecheck`, `npm test` (128 tests), `npm run build`
+- Verified: `npm run typecheck`, `npm test` (136 tests), `npm run build`
 
 ## Status
 
@@ -73,7 +73,7 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 
 ## Phase 3 — Implemented
 
-- Drag-and-drop onto the floating orb (multi-file)
+- Drag-and-drop onto the floating orb (multi-file and folders)
 - Orb expands into receiving state on drag-over
 - Format detection via magic bytes + MIME + extension
 - Signature refinement for RIFF / ISO BMFF / ZIP / EBML families
@@ -81,7 +81,7 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 - Lightweight image metadata (PNG/JPEG/GIF/BMP/WebP dimensions, alpha)
 - Detection panel with confidence, size, warnings
 - Secure path resolution via `webUtils.getPathForFile`
-- Validated IPC for detect/analyze
+- Validated IPC for detect/analyze; dropped folders expand to top-level files, and one invalid path no longer cancels the rest of the batch
 - Unit tests for signatures and mismatch detection
 
 ## Phase 4 — Implemented

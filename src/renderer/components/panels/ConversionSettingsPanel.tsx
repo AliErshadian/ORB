@@ -21,6 +21,7 @@ import {
 
 interface ConversionSettingsPanelProps {
   file: FileAnalysis
+  fileCount?: number
   outputFormat: FormatId
   defaultQuality: number
   onBack: () => void
@@ -30,6 +31,7 @@ interface ConversionSettingsPanelProps {
 
 export function ConversionSettingsPanel({
   file,
+  fileCount = 1,
   outputFormat,
   defaultQuality,
   onBack,
@@ -38,6 +40,7 @@ export function ConversionSettingsPanel({
 }: ConversionSettingsPanelProps): JSX.Element {
   const { t } = useTranslation()
   const mode = resolveMode(file, outputFormat)
+  const isBatch = fileCount > 1
 
   return (
     <motion.div
@@ -52,7 +55,12 @@ export function ConversionSettingsPanel({
             {t('settingsPanel.title')}
           </div>
           <div className="text-sm font-medium text-slate-50">
-            {file.format.toUpperCase()} → {outputFormat.toUpperCase()}
+            {isBatch
+              ? t('settingsPanel.batchTitle', {
+                  count: fileCount,
+                  format: outputFormat.toUpperCase()
+                })
+              : `${file.format.toUpperCase()} → ${outputFormat.toUpperCase()}`}
           </div>
           {file.media?.durationSeconds != null && (
             <div className="text-[11px] text-slate-400">
@@ -85,11 +93,14 @@ export function ConversionSettingsPanel({
           file={file}
           outputFormat={outputFormat}
           defaultQuality={defaultQuality}
+          lockDimensions={isBatch}
           onStart={onStart}
         />
       )}
       {mode === 'audio' && <AudioSettings onStart={onStart} />}
-      {mode === 'video' && <VideoSettings file={file} onStart={onStart} />}
+      {mode === 'video' && (
+        <VideoSettings file={file} lockDimensions={isBatch} onStart={onStart} />
+      )}
       {mode === 'document' && (
         <DocumentSettings defaultQuality={defaultQuality} outputFormat={outputFormat} onStart={onStart} />
       )}
@@ -124,19 +135,25 @@ function ImageSettings({
   file,
   outputFormat,
   defaultQuality,
+  lockDimensions,
   onStart
 }: {
   file: FileAnalysis
   outputFormat: FormatId
   defaultQuality: number
+  lockDimensions: boolean
   onStart: (settings: ImageConversionSettings) => void
 }): JSX.Element {
   const { t } = useTranslation()
   const [quality, setQuality] = useState(defaultQuality || DEFAULT_IMAGE_SETTINGS.quality)
   const [preserveTransparency, setPreserveTransparency] = useState(true)
   const [stripMetadata, setStripMetadata] = useState(false)
-  const [width, setWidth] = useState(file.image?.width ? String(file.image.width) : '')
-  const [height, setHeight] = useState(file.image?.height ? String(file.image.height) : '')
+  const [width, setWidth] = useState(
+    !lockDimensions && file.image?.width ? String(file.image.width) : ''
+  )
+  const [height, setHeight] = useState(
+    !lockDimensions && file.image?.height ? String(file.image.height) : ''
+  )
   const lossy = ['jpg', 'jpeg', 'webp', 'avif'].includes(outputFormat)
 
   return (
@@ -266,14 +283,20 @@ function AudioSettings({
 
 function VideoSettings({
   file,
+  lockDimensions,
   onStart
 }: {
   file: FileAnalysis
+  lockDimensions: boolean
   onStart: (settings: VideoConversionSettings) => void
 }): JSX.Element {
   const { t } = useTranslation()
-  const [width, setWidth] = useState(file.media?.width ? String(file.media.width) : '')
-  const [height, setHeight] = useState(file.media?.height ? String(file.media.height) : '')
+  const [width, setWidth] = useState(
+    !lockDimensions && file.media?.width ? String(file.media.width) : ''
+  )
+  const [height, setHeight] = useState(
+    !lockDimensions && file.media?.height ? String(file.media.height) : ''
+  )
   const [videoBitrateKbps, setVideoBitrate] = useState(
     DEFAULT_VIDEO_SETTINGS.videoBitrateKbps ?? 2500
   )

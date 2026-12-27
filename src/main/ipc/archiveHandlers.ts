@@ -24,6 +24,7 @@ import {
 import { insertHistory, touchRecentFile } from '../storage/historyStore'
 import { registerDiscardableOutput } from './conversionHandlers'
 import { getSettings } from '../storage/database'
+import { MAX_SELECTED_FILES } from '../../shared/limits'
 
 function ok<T>(data: T): IpcResult<T> {
   return { ok: true, data }
@@ -66,7 +67,7 @@ export interface ResolvedZipSource {
 
 /** Resolve and validate mixed file/folder paths for ZIP creation. */
 export function handleArchiveResolveSources(payload: unknown): IpcResult<ResolvedZipSource[]> {
-  if (!Array.isArray(payload) || payload.length === 0 || payload.length > 200) {
+  if (!Array.isArray(payload) || payload.length === 0 || payload.length > MAX_SELECTED_FILES) {
     return fail('Invalid source list', 'INVALID_ARGS')
   }
   const out: ResolvedZipSource[] = []
