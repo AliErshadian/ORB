@@ -9,7 +9,6 @@
     <img alt="Languages" src="https://img.shields.io/badge/UI-English%20%2F%20Persian-a855f7" />
     <img alt="License" src="https://img.shields.io/badge/license-MIT-34d399" />
   </p>
-  <p><a href="./README.html"><strong>Open the styled HTML README</strong></a></p>
 </div>
 
 ## Features
