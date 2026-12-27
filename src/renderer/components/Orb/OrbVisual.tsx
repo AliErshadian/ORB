@@ -28,8 +28,13 @@ function paletteFor(state: OrbState): Palette {
   return PALETTES.default
 }
 
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 export function OrbVisual({ state, size, intensity }: OrbVisualProps): JSX.Element {
   const palette = paletteFor(state)
+  const reduceMotion = prefersReducedMotion()
   const isBusy = state === 'detecting' || state === 'converting' || state === 'suggestions'
   const showReceive = state === 'dragover'
 
@@ -43,8 +48,9 @@ export function OrbVisual({ state, size, intensity }: OrbVisualProps): JSX.Eleme
       <motion.div
         className="relative h-full w-full overflow-hidden rounded-full"
         animate={{
-          scale:
-            state === 'idle' || state === 'hover' || state === 'dragover'
+          scale: reduceMotion
+            ? 1
+            : state === 'idle' || state === 'hover' || state === 'dragover'
               ? [1, 1.03, 1]
               : state === 'success'
                 ? [1, 1.08, 1]
@@ -53,13 +59,15 @@ export function OrbVisual({ state, size, intensity }: OrbVisualProps): JSX.Eleme
                   : 1
         }}
         transition={
-          state === 'idle' || state === 'hover' || state === 'dragover'
-            ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut' }
-            : state === 'success'
-              ? { duration: 0.55, ease: 'easeOut' }
-              : state === 'error'
-                ? { duration: 0.45, ease: 'easeInOut' }
-                : { type: 'spring', stiffness: 280, damping: 18 }
+          reduceMotion
+            ? { duration: 0 }
+            : state === 'idle' || state === 'hover' || state === 'dragover'
+              ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut' }
+              : state === 'success'
+                ? { duration: 0.55, ease: 'easeOut' }
+                : state === 'error'
+                  ? { duration: 0.45, ease: 'easeInOut' }
+                  : { type: 'spring', stiffness: 280, damping: 18 }
         }
       >
         <svg
@@ -185,7 +193,7 @@ export function OrbVisual({ state, size, intensity }: OrbVisualProps): JSX.Eleme
           />
         )}
 
-        <OrbParticles color={palette.a} intensity={intensity} size={size} />
+        {!reduceMotion && <OrbParticles color={palette.a} intensity={intensity} size={size} />}
       </motion.div>
     </div>
   )

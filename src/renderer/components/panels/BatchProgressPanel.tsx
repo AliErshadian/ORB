@@ -1,6 +1,17 @@
+import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import type { BatchSnapshot } from '../../../shared/jobs'
+import type { BatchSnapshot, QueueJob } from '../../../shared/jobs'
+
+const VISIBLE_JOBS = 12
+const STATUS_RANK: Record<QueueJob['status'], number> = {
+  running: 0,
+  failed: 1,
+  paused: 2,
+  queued: 3,
+  cancelled: 4,
+  completed: 5
+}
 
 interface BatchProgressPanelProps {
   snapshot: BatchSnapshot
@@ -28,6 +39,12 @@ export function BatchProgressPanel({
       ? 0
       : snapshot.jobs.reduce((sum, job) => sum + (job.status === 'completed' ? 1 : job.progress), 0) /
         snapshot.total
+  const visibleJobs = useMemo(() => {
+    return [...snapshot.jobs]
+      .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status])
+      .slice(0, VISIBLE_JOBS)
+  }, [snapshot.jobs])
+  const hiddenCount = Math.max(0, snapshot.jobs.length - visibleJobs.length)
 
   return (
     <motion.div
@@ -63,7 +80,7 @@ export function BatchProgressPanel({
       </div>
 
       <div className="mb-3 max-h-40 space-y-1.5 overflow-auto">
-        {snapshot.jobs.map((job) => (
+        {visibleJobs.map((job) => (
           <div
             key={job.id}
             className="rounded-lg border border-white/5 bg-white/5 px-2 py-1.5"
@@ -81,7 +98,7 @@ export function BatchProgressPanel({
                         : 'text-slate-500'
                 }`}
               >
-                {job.status}
+                {t(`batch.status.${job.status}`)}
               </span>
             </div>
             <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
@@ -95,6 +112,11 @@ export function BatchProgressPanel({
             )}
           </div>
         ))}
+        {hiddenCount > 0 && (
+          <div className="px-1 py-1 text-center text-[10px] text-slate-400">
+            {t('batch.moreJobs', { count: hiddenCount })}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-1.5">

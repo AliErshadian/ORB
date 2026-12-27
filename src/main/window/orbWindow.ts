@@ -270,7 +270,7 @@ function resizeAroundCenter(width: number, height: number): void {
       width,
       height
     }),
-    true
+    false
   )
 }
 

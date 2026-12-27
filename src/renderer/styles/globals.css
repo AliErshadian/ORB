@@ -47,6 +47,25 @@ body.font-persian {
   font-family: Tahoma, 'Segoe UI', system-ui, sans-serif;
 }
 
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid rgba(34, 211, 238, 0.7);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Draggable region for the floating window */
 .drag-region {
   -webkit-app-region: drag;
@@ -120,4 +139,16 @@ body.font-persian {
 
 html.theme-light ::-webkit-scrollbar-thumb {
   background: rgba(100, 116, 139, 0.35);
+}
+
+html.theme-light .orb-toast {
+  background: rgba(248, 250, 252, 0.94);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html.theme-light .orb-toast-error {
+  background: rgba(255, 241, 242, 0.96);
+  color: #9f1239;
+  border-color: rgba(190, 18, 60, 0.2);
 }

@@ -20,6 +20,8 @@ export function ProgressPanel({
   return (
     <motion.div
       className="no-drag absolute inset-x-2 top-2 z-30 rounded-2xl border border-white/10 bg-slate-950/85 p-3 shadow-orb-glow backdrop-blur-xl light-panel"
+      role="status"
+      aria-live="polite"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}

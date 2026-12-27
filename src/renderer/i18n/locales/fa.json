@@ -67,7 +67,16 @@
     "resume": "ادامه صف",
     "cancelAll": "لغو همه",
     "retryFailed": "تلاش مجدد ناموفق‌ها",
-    "finished": "تمام"
+    "finished": "تمام",
+    "moreJobs": "{{count}} فایل دیگر",
+    "status": {
+      "queued": "در صف",
+      "running": "در حال انجام",
+      "paused": "متوقف",
+      "completed": "انجام شد",
+      "failed": "ناموفق",
+      "cancelled": "لغو شد"
+    }
   },
   "success": {
     "title": "موفق",
@@ -140,7 +149,9 @@
     "generic": "مشکلی پیش آمد",
     "cancelled": "تبدیل لغو شد",
     "noCompatible": "هیچ فایلی از قالب خروجی انتخاب‌شده پشتیبانی نمی‌کند",
-    "noDroppedFiles": "فایل قابل خواندنی رها نشد."
+    "noDroppedFiles": "فایل قابل خواندنی رها نشد.",
+    "pathUnresolved": "خواندن {{name}} ممکن نشد",
+    "detectionFailed": "تشخیص فایل ناموفق بود"
   },
   "quickActions": {
     "title": "اقدامات سریع",
@@ -174,6 +185,8 @@
     "compress": "فشرده‌سازی فایل",
     "compressHint": "کدگذاری مجدد با همان قالب و تنظیمات حجم کمتر",
     "compressBatch": "فشرده‌سازی {{count}} فایل واجد شرایط در این دسته",
+    "compressBatch_one": "فشرده‌سازی {{count}} فایل واجد شرایط در این دسته",
+    "compressBatch_other": "فشرده‌سازی {{count}} فایل واجد شرایط در این دسته",
     "createZip": "ایجاد بایگانی ZIP",
     "createZipHint": "بسته‌بندی فایل‌ها و پوشه‌ها در ZIP استاندارد",
     "cancel": "لغو",
@@ -195,6 +208,8 @@
     "remove": "حذف",
     "totalSize": "حجم کل",
     "itemCount": "{{count}} مورد",
+    "itemCount_one": "{{count}} مورد",
+    "itemCount_other": "{{count}} مورد",
     "archiveName": "نام بایگانی",
     "outputDirectory": "پوشه خروجی",
     "noOutput": "پوشه خروجی را انتخاب کنید",
@@ -242,6 +257,7 @@
     "originalSize": "حجم اصلی",
     "compressedSize": "حجم فشرده",
     "outputFormat": "قالب خروجی",
+    "mixedFormats": "همان قالب هر فایل",
     "saved": "صرفه‌جویی",
     "change": "تغییر",
     "lossless": "بدون اتلاف",

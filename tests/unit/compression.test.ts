@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildCompressSettings,
+  buildCompressSettingsForFile,
   compressOutputFormat,
   compressionProducesLargerFile,
   filterCompressibleFiles,
@@ -114,6 +115,24 @@ describe('compression presets', () => {
       compressionLevel: number
     }
     expect(max.compressionLevel).toBe(9)
+  })
+
+  it('keeps PNG lossless mapping when a mixed batch uses JPEG quality', () => {
+    const png = buildCompressSettingsForFile('png', {
+      preset: 'recommended',
+      quality: 82,
+      pngLossy: false,
+      stripMetadata: false
+    }) as { quality: number; pngLossy?: boolean }
+    const jpg = buildCompressSettingsForFile('jpg', {
+      preset: 'recommended',
+      quality: 82,
+      pngLossy: false,
+      stripMetadata: false
+    }) as { quality: number }
+    expect(png.pngLossy).toBe(false)
+    expect(png.quality).toBe(40)
+    expect(jpg.quality).toBe(82)
   })
 
   it('builds pdf settings with optional metadata strip', () => {

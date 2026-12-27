@@ -35,9 +35,11 @@ import type { FileAnalysis } from '../services/detection/types'
 import { recommendForFiles, type RecommendationResult } from '../services/recommendation'
 import { isConversionSupported } from '../services/recommendation/compatibility'
 import {
+  buildCompressSettingsForFile,
   compressOutputFormat,
   filterCompressibleFiles
 } from '../services/conversion/compression'
+import type { CompressionStartOptions } from './components/panels/CompressionSettingsPanel'
 import { matchQuickConvertProfile } from '../services/conversion/quickConvertMatch'
 import type {
   AnyConversionSettings,
@@ -126,6 +128,14 @@ export default function App(): JSX.Element {
   const [workflowIntent, setWorkflowIntent] = useState<WorkflowIntent>(null)
   const [zipResult, setZipResult] = useState<ZipResultSummary | null>(null)
   const [zipProgressLabel, setZipProgressLabel] = useState('archive.zip')
+  const panelRef = useRef<PanelView>('none')
+  const analyzedFilesRef = useRef<FileAnalysis[]>([])
+  const droppedPathsRef = useRef<string[]>([])
+  const workflowIntentRef = useRef<WorkflowIntent>(null)
+  panelRef.current = panel
+  analyzedFilesRef.current = analyzedFiles
+  droppedPathsRef.current = droppedPaths
+  workflowIntentRef.current = workflowIntent
 
   useEffect(() => {
     let cancelled = false
@@ -170,22 +180,23 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     const offProgress = window.orb.on(IpcChannels.CONVERSION_PROGRESS, (...args) => {
+      if (panelRef.current === 'batch') return
       const next = args[0] as ConversionProgress
       setProgress(next)
       if (next.jobId) setJobId(next.jobId)
     })
     const offComplete = window.orb.on(IpcChannels.CONVERSION_COMPLETE, (...args) => {
-      if (panel === 'batch') return
-      if (workflowIntent === 'zip') return
+      if (panelRef.current === 'batch') return
+      if (workflowIntentRef.current === 'zip') return
       const complete = args[0] as ConversionResult
       setResult(complete)
       setOrbState('success')
-      setPanel(workflowIntent === 'compress' ? 'compressionResult' : 'success')
+      setPanel(workflowIntentRef.current === 'compress' ? 'compressionResult' : 'success')
     })
     const offError = window.orb.on(IpcChannels.CONVERSION_ERROR, (...args) => {
-      if (panel === 'batch') return
+      if (panelRef.current === 'batch') return
       // ZIP creation awaits the invoke; result handling lives in startZipCreation.
-      if (workflowIntent === 'zip') return
+      if (workflowIntentRef.current === 'zip') return
       const failed = args[0] as ConversionResult
       if (failed.errorCode === 'CANCELLED') {
         setErrorMessage(t('errors.cancelled'))
@@ -194,6 +205,7 @@ export default function App(): JSX.Element {
       }
       setOrbState('error')
       setPanel('error')
+      void window.orb.window.setSize('expanded')
     })
     const offQueue = window.orb.on(IpcChannels.CONVERSION_QUEUE_UPDATE, (...args) => {
       setBatchSnapshot(args[0] as BatchSnapshot)
@@ -204,7 +216,7 @@ export default function App(): JSX.Element {
       offError()
       offQueue()
     }
-  }, [panel, t, workflowIntent])
+  }, [t])
 
   const recommendations: RecommendationResult[] = useMemo(
     () => (analyzedFiles.length > 0 ? recommendForFiles(analyzedFiles) : []),
@@ -213,12 +225,6 @@ export default function App(): JSX.Element {
 
   const primaryFile = analyzedFiles[0]
   const isBatch = analyzedFiles.length > 1
-  const panelRef = useRef<PanelView>('none')
-  const analyzedFilesRef = useRef<FileAnalysis[]>([])
-  const droppedPathsRef = useRef<string[]>([])
-  panelRef.current = panel
-  analyzedFilesRef.current = analyzedFiles
-  droppedPathsRef.current = droppedPaths
 
   const handleAnalyzed = useCallback((files: FileAnalysis[], sourcePaths: string[] = []) => {
     if (panelRef.current === 'progress' || panelRef.current === 'batch') return
@@ -275,7 +281,9 @@ export default function App(): JSX.Element {
     setErrorMessage(message)
     setAnalyzedFiles([])
     setDroppedPaths([])
+    setOrbState('error')
     setPanel('error')
+    void window.orb.window.setSize('expanded')
   }, [])
 
   const drop = useFileDrop({
@@ -573,7 +581,7 @@ export default function App(): JSX.Element {
   )
 
   const startCompression = useCallback(
-    async (compressionSettings: AnyConversionSettings) => {
+    async (options: CompressionStartOptions) => {
       const eligible = filterCompressibleFiles(analyzedFiles)
       if (eligible.length === 0) {
         setErrorMessage(t('actions.unsupportedCompress'))
@@ -590,7 +598,7 @@ export default function App(): JSX.Element {
           sourceName: file.name,
           sourceFormat: file.format,
           outputFormat: compressOutputFormat(file.format),
-          settings: compressionSettings as Record<string, unknown>
+          settings: buildCompressSettingsForFile(file.format, options) as Record<string, unknown>
         }))
         setPanel('batch')
         setOrbState('converting')
@@ -616,7 +624,7 @@ export default function App(): JSX.Element {
         sourcePath: file.path,
         sourceFormat: file.format,
         outputFormat,
-        settings: compressionSettings
+        settings: options.settings
       })
 
       if (!response.ok) {
@@ -807,7 +815,7 @@ export default function App(): JSX.Element {
               setPanel('actionSelect')
             }}
             onCancel={clearAll}
-            onStart={(s) => void startCompression(s)}
+            onStart={(options) => void startCompression(options)}
           />
         )}
 
@@ -948,7 +956,11 @@ export default function App(): JSX.Element {
       </AnimatePresence>
 
       {statusToast && panel !== 'error' && (
-        <div className="no-drag absolute top-3 left-1/2 z-40 w-[90%] -translate-x-1/2 rounded-xl border border-cyan-400/20 bg-slate-950/85 px-3 py-2 text-center text-[11px] text-cyan-50 backdrop-blur-md">
+        <div
+          className="orb-toast no-drag absolute top-3 left-1/2 z-40 w-[90%] -translate-x-1/2 rounded-xl border border-cyan-400/20 bg-slate-950/85 px-3 py-2 text-center text-[11px] text-cyan-50 backdrop-blur-md"
+          role="status"
+          aria-live="polite"
+        >
           {statusToast}
           <button
             type="button"
@@ -961,7 +973,11 @@ export default function App(): JSX.Element {
       )}
 
       {(panel === 'error' || (errorMessage && orbState === 'error')) && (
-        <div className="no-drag absolute bottom-3 left-1/2 z-40 w-[90%] -translate-x-1/2 rounded-xl border border-rose-400/20 bg-rose-950/80 px-3 py-2 text-center text-[11px] text-rose-100 backdrop-blur-md">
+        <div
+          className="orb-toast-error no-drag absolute bottom-3 left-1/2 z-40 w-[90%] -translate-x-1/2 rounded-xl border border-rose-400/20 bg-rose-950/80 px-3 py-2 text-center text-[11px] text-rose-100 backdrop-blur-md"
+          role="alert"
+          aria-live="assertive"
+        >
           {errorMessage ?? t('errors.generic')}
           <button
             type="button"

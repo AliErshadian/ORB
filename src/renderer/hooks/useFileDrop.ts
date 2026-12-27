@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { FileAnalysis } from '../../services/detection/types'
 import type { OrbState } from '@shared/types'
 
@@ -26,6 +27,7 @@ export function useFileDrop({
   onAnalyzed,
   onError
 }: UseFileDropOptions): UseFileDropResult {
+  const { t } = useTranslation()
   const [isDragging, setIsDragging] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const dragDepth = useRef(0)
@@ -111,7 +113,7 @@ export function useFileDrop({
           for (const file of files) {
             const path = window.orb.files.getPathForFile(file)
             if (!path) {
-              onError(`Could not resolve path for ${file.name}`)
+              onError(t('errors.pathUnresolved', { name: file.name }))
               continue
             }
             paths.push(path)
@@ -120,7 +122,7 @@ export function useFileDrop({
 
           if (paths.length === 0) {
             onStateChange('error')
-            onError('No readable files were dropped.')
+            onError(t('errors.noDroppedFiles'))
             return
           }
 
@@ -135,13 +137,13 @@ export function useFileDrop({
           onStateChange('suggestions')
         } catch (error) {
           onStateChange('error')
-          onError(error instanceof Error ? error.message : 'Detection failed')
+          onError(error instanceof Error ? error.message : t('errors.detectionFailed'))
         } finally {
           setIsAnalyzing(false)
         }
       })()
     },
-    [onAnalyzed, onError, onStateChange]
+    [onAnalyzed, onError, onStateChange, t]
   )
 
   return {

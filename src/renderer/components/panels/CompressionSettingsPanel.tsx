@@ -12,11 +12,19 @@ import {
 import type { AnyConversionSettings } from '../../../services/conversion/types'
 import { categoryOf } from '../../../services/recommendation/compatibility'
 
+export interface CompressionStartOptions {
+  settings: AnyConversionSettings
+  preset: CompressionPreset
+  quality: number
+  pngLossy: boolean
+  stripMetadata: boolean
+}
+
 interface CompressionSettingsPanelProps {
   files: FileAnalysis[]
   onBack: () => void
   onCancel: () => void
-  onStart: (settings: AnyConversionSettings) => void
+  onStart: (options: CompressionStartOptions) => void
 }
 
 function formatBytes(size: number): string {
@@ -36,7 +44,17 @@ export function CompressionSettingsPanel({
   const { t } = useTranslation()
   const primary = files[0]
   const format = compressOutputFormat(primary.format) as FormatId
-  const capability = getCompressionCapability(primary.format)
+  const outputFormats = [...new Set(files.map((file) => compressOutputFormat(file.format)))]
+  const mixedFormats = outputFormats.length > 1
+  const hasPng = files.some((file) => compressOutputFormat(file.format) === 'png')
+  const capabilities = files.map((file) => getCompressionCapability(file.format))
+  const capability = mixedFormats
+    ? {
+        supported: true,
+        mode: 'mixed' as const,
+        reencodeWarning: capabilities.some((item) => item.reencodeWarning)
+      }
+    : capabilities[0]
   const category = categoryOf(primary.format)
   const totalSize = files.reduce((sum, f) => sum + f.size, 0)
 
@@ -102,7 +120,11 @@ export function CompressionSettingsPanel({
         </div>
         <div className="rounded-lg bg-white/5 px-2 py-1.5">
           <div className="text-slate-500">{t('compression.outputFormat')}</div>
-          <div className="text-slate-200">{format.toUpperCase()}</div>
+          <div className="truncate text-slate-200">
+            {mixedFormats
+              ? t('compression.mixedFormats')
+              : format.toUpperCase()}
+          </div>
         </div>
       </div>
 
@@ -182,7 +204,7 @@ export function CompressionSettingsPanel({
 
       {showAdvanced && (
         <div className="mb-3 space-y-2 rounded-xl border border-white/5 bg-white/[0.03] p-2">
-          {format === 'png' && (
+          {hasPng && (
             <label className="flex items-center gap-2 text-[11px] text-slate-300">
               <input
                 type="checkbox"
@@ -209,7 +231,15 @@ export function CompressionSettingsPanel({
       <button
         type="button"
         className="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-3 py-2 text-sm font-medium text-white"
-        onClick={() => onStart(settings)}
+        onClick={() =>
+          onStart({
+            settings,
+            preset,
+            quality,
+            pngLossy,
+            stripMetadata
+          })
+        }
       >
         {t('compression.start')}
       </button>

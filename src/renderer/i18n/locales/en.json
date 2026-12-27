@@ -67,7 +67,16 @@
     "resume": "Resume queue",
     "cancelAll": "Cancel all",
     "retryFailed": "Retry failed",
-    "finished": "Done"
+    "finished": "Done",
+    "moreJobs": "{{count}} more files",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "paused": "Paused",
+      "completed": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    }
   },
   "success": {
     "title": "Success",
@@ -140,7 +149,9 @@
     "generic": "Something went wrong",
     "cancelled": "Conversion cancelled",
     "noCompatible": "No files support the selected output format",
-    "noDroppedFiles": "No readable files were dropped."
+    "noDroppedFiles": "No readable files were dropped.",
+    "pathUnresolved": "Could not read {{name}}",
+    "detectionFailed": "Detection failed"
   },
   "quickActions": {
     "title": "Quick Actions",
@@ -173,7 +184,9 @@
     "convertHint": "Pick a different output format with recommendations",
     "compress": "Compress File",
     "compressHint": "Re-encode in the same format with smaller size settings",
-    "compressBatch": "Compress {{count}} eligible file(s) in this batch",
+    "compressBatch": "Compress {{count}} eligible files in this batch",
+    "compressBatch_one": "Compress {{count}} eligible file in this batch",
+    "compressBatch_other": "Compress {{count}} eligible files in this batch",
     "createZip": "Create ZIP Archive",
     "createZipHint": "Pack files and folders into a standard ZIP",
     "cancel": "Cancel",
@@ -194,7 +207,9 @@
     "file": "File",
     "remove": "Remove",
     "totalSize": "Total size",
-    "itemCount": "{{count}} item(s)",
+    "itemCount": "{{count}} items",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
     "archiveName": "Archive filename",
     "outputDirectory": "Output folder",
     "noOutput": "Choose an output folder",
@@ -242,6 +257,7 @@
     "originalSize": "Original size",
     "compressedSize": "Compressed size",
     "outputFormat": "Output format",
+    "mixedFormats": "Same as each source",
     "saved": "Space saved",
     "change": "Change",
     "lossless": "Lossless",

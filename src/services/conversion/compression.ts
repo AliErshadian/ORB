@@ -241,3 +241,24 @@ export function buildCompressSettings(
 
   return { ...DEFAULT_IMAGE_SETTINGS }
 }
+
+export interface BatchCompressOptions {
+  preset: CompressionPreset
+  quality: number
+  pngLossy: boolean
+  stripMetadata: boolean
+}
+
+/** Build same-format compress settings for one file in a mixed batch. */
+export function buildCompressSettingsForFile(
+  format: FormatId,
+  options: BatchCompressOptions
+): AnyConversionSettings {
+  const normalized = compressOutputFormat(format)
+  const losslessPng = normalized === 'png' && !options.pngLossy
+  return buildCompressSettings(format, options.preset, {
+    quality: losslessPng ? undefined : options.quality,
+    pngLossy: options.pngLossy,
+    stripMetadata: options.stripMetadata
+  })
+}

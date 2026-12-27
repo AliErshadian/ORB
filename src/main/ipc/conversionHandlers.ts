@@ -197,7 +197,14 @@ function ensureListeners(): void {
     }
   })
 
+  const lastProgressAt = new Map<string, number>()
   conversionManager.on('progress', (progress) => {
+    const now = Date.now()
+    const previous = lastProgressAt.get(progress.jobId) ?? 0
+    const finished = progress.progress >= 0.99
+    if (!finished && now - previous < 80) return
+    lastProgressAt.set(progress.jobId, now)
+    if (finished) lastProgressAt.delete(progress.jobId)
     broadcast(IpcChannels.CONVERSION_PROGRESS, progress)
   })
   conversionManager.on('complete', (result) => {

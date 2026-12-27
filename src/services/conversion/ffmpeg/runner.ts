@@ -32,6 +32,7 @@ function runBinary(
 
     let stdout = ''
     let stderr = ''
+    const maxCapture = 256 * 1024
 
     const finish = (result: RunProcessResult): void => {
       if (settled) return
@@ -40,12 +41,16 @@ function runBinary(
     }
 
     child.stdout.on('data', (data: Buffer) => {
-      stdout += data.toString('utf8')
+      if (stdout.length < maxCapture) {
+        stdout += data.toString('utf8')
+        if (stdout.length > maxCapture) stdout = stdout.slice(-maxCapture)
+      }
     })
 
     child.stderr.on('data', (data: Buffer) => {
       const text = data.toString('utf8')
       stderr += text
+      if (stderr.length > maxCapture) stderr = stderr.slice(-maxCapture)
       options.onStderr?.(text)
     })
 

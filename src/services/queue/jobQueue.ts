@@ -38,6 +38,8 @@ export class JobQueue extends EventEmitter {
   private activeJobIds = new Set<string>()
   private persistence: JobQueuePersistence | null = null
   private readonly concurrencyOption?: number | (() => number)
+  private updateTimer: ReturnType<typeof setTimeout> | null = null
+  private readonly progressEmitMs = 100
 
   constructor(options: JobQueueOptions = {}) {
     super()
@@ -242,12 +244,16 @@ export class JobQueue extends EventEmitter {
 
     const onProgress = (progress: ConversionProgress): void => {
       if (progress.jobId !== nextId) return
-      this.updateJob(nextId, {
-        progress: progress.progress,
-        stage: progress.stage
-      })
+      this.updateJob(
+        nextId,
+        {
+          progress: progress.progress,
+          stage: progress.stage
+        },
+        false
+      )
       this.emit('job-progress', this.jobs.get(nextId))
-      this.emitUpdate()
+      this.emitUpdate(false)
     }
 
     conversionManager.on('progress', onProgress)
@@ -322,7 +328,7 @@ export class JobQueue extends EventEmitter {
     })
   }
 
-  private updateJob(id: string, patch: Partial<QueueJob>): void {
+  private updateJob(id: string, patch: Partial<QueueJob>, persist = true): void {
     const job = this.jobs.get(id)
     if (!job) return
     const next: QueueJob = {
@@ -331,11 +337,23 @@ export class JobQueue extends EventEmitter {
       updatedAt: new Date().toISOString()
     }
     this.jobs.set(id, next)
-    this.persistence?.persistJob(next)
+    if (persist) this.persistence?.persistJob(next)
   }
 
-  private emitUpdate(): void {
-    this.emit('update', this.getSnapshot())
+  private emitUpdate(immediate = true): void {
+    if (immediate) {
+      if (this.updateTimer) {
+        clearTimeout(this.updateTimer)
+        this.updateTimer = null
+      }
+      this.emit('update', this.getSnapshot())
+      return
+    }
+    if (this.updateTimer) return
+    this.updateTimer = setTimeout(() => {
+      this.updateTimer = null
+      this.emit('update', this.getSnapshot())
+    }, this.progressEmitMs)
   }
 }
 
