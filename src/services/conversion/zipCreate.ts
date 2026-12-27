@@ -15,7 +15,8 @@ import { basename, dirname, extname, isAbsolute, join, normalize, relative, reso
 import { tmpdir } from 'os'
 import { mkdtempSync } from 'fs'
 import { getSevenZipPath, runSevenZip } from './engines/sevenZip'
-import { uniqueOutputPath } from './pathUtils'
+import { claimOutputPath, releaseOutputPath } from './pathUtils'
+import { getSevenZipThreadArgs } from './resourceProfile'
 import {
   ZIP_AES256_SUPPORTED,
   type ZipCompressionLevel
@@ -376,6 +377,7 @@ export async function createZipArchive(options: ZipCreateOptions): Promise<ZipCr
 
   let staging: string | null = null
   let tempOut: string | null = null
+  let claimedOutput: string | null = null
 
   try {
     if (options.signal?.aborted) {
@@ -403,7 +405,8 @@ export async function createZipArchive(options: ZipCreateOptions): Promise<ZipCr
 
     const archiveName = sanitizeArchiveFileName(options.archiveFileName)
     const desired = join(options.outputDirectory, archiveName)
-    const outputPath = uniqueOutputPath(desired)
+    const outputPath = claimOutputPath(desired)
+    claimedOutput = outputPath
     mkdirSync(dirname(outputPath), { recursive: true })
     tempOut = join(dirname(outputPath), `.orb-partial-${Date.now()}-${basename(outputPath)}`)
 
@@ -421,7 +424,7 @@ export async function createZipArchive(options: ZipCreateOptions): Promise<ZipCr
     if (topEntries.length === 0) {
       throw new Error('Nothing to archive after staging')
     }
-    const createArgs = ['a', '-tzip', tempOut, ...topEntries, `-mx=${mx}`, '-y', '-r']
+    const createArgs = ['a', '-tzip', tempOut, ...topEntries, `-mx=${mx}`, '-y', '-r', ...getSevenZipThreadArgs()]
     if (options.password) {
       createArgs.push(`-p${options.password}`, '-mem=AES256')
     }
@@ -499,6 +502,7 @@ export async function createZipArchive(options: ZipCreateOptions): Promise<ZipCr
           : 'ZIP_FAILED'
     }
   } finally {
+    if (claimedOutput) releaseOutputPath(claimedOutput)
     if (staging && existsSync(staging)) {
       try {
         rmSync(staging, { recursive: true, force: true })

@@ -124,11 +124,29 @@ export function selectLibreOfficeOutput(
   return null
 }
 
+let libreOfficeChain: Promise<void> = Promise.resolve()
+
+function withLibreOfficeLock<T>(run: () => Promise<T>): Promise<T> {
+  const next = libreOfficeChain.then(run, run)
+  libreOfficeChain = next.then(
+    () => undefined,
+    () => undefined
+  )
+  return next
+}
+
 /**
  * Run LibreOffice headless conversion into an isolated temp outdir, then
  * relocate the verified output into options.outputDir.
+ * LibreOffice is single-instance, so conversions are serialized.
  */
 export async function convertWithLibreOffice(
+  options: LibreOfficeConvertOptions
+): Promise<{ outputPath: string; stderr: string }> {
+  return withLibreOfficeLock(() => convertWithLibreOfficeUnlocked(options))
+}
+
+async function convertWithLibreOfficeUnlocked(
   options: LibreOfficeConvertOptions
 ): Promise<{ outputPath: string; stderr: string }> {
   const soffice = getLibreOfficePath()

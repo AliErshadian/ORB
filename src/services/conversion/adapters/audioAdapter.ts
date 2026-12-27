@@ -5,7 +5,7 @@ import { categoryOf } from '../../recommendation/compatibility'
 import { runFfmpeg, parseFfmpegProgress } from '../ffmpeg/runner'
 import { probeMedia } from '../ffmpeg/probe'
 import { getFfmpegPath } from '../ffmpeg/paths'
-import { ensureParentDir, uniqueOutputPath } from '../pathUtils'
+import { ensureParentDir, withClaimedOutputPath } from '../pathUtils'
 import type {
   AudioConversionSettings,
   ConversionAdapter,
@@ -116,7 +116,7 @@ export const audioAdapter: ConversionAdapter = {
     }
 
     const settings = asAudioSettings(request.settings)
-    const outputPath = uniqueOutputPath(request.outputPath)
+    return withClaimedOutputPath(request.outputPath, async (outputPath) => {
     ensureParentDir(outputPath)
 
     onProgress?.({
@@ -216,6 +216,7 @@ export const audioAdapter: ConversionAdapter = {
         'CONVERSION_FAILED'
       )
     }
+    })
   }
 }
 

@@ -3,6 +3,7 @@ import { basename, join } from 'path'
 import type { FormatId } from '../../../shared/formats'
 import { isConversionSupported } from '../../recommendation/compatibility'
 import { getSevenZipPath, runSevenZip } from '../engines/sevenZip'
+import { getSevenZipThreadArgs } from '../resourceProfile'
 import { extractRarArchive } from '../engines/unrar'
 import {
   assertSafeArchiveMembers,
@@ -12,7 +13,7 @@ import {
   assertSafeExtractedTree,
   ensureParentDir,
   makeTempDirSafe,
-  uniqueOutputPath
+  withClaimedOutputPath
 } from '../pathUtils'
 import type {
   ArchiveConversionSettings,
@@ -96,7 +97,7 @@ export const archiveAdapter: ConversionAdapter = {
     }
 
     const settings = asArchiveSettings(request.settings)
-    const outputPath = uniqueOutputPath(request.outputPath)
+    return withClaimedOutputPath(request.outputPath, async (outputPath) => {
     ensureParentDir(outputPath)
 
     const workDir = makeTempDirSafe('orb-arc-')
@@ -160,7 +161,7 @@ export const archiveAdapter: ConversionAdapter = {
         }
 
         const extract = await runSevenZip({
-          args: ['x', request.sourcePath, `-o${extractDir}`, '-y'],
+          args: ['x', request.sourcePath, `-o${extractDir}`, '-y', ...getSevenZipThreadArgs()],
           signal,
           timeoutMs: 180_000
         })
@@ -195,7 +196,7 @@ export const archiveAdapter: ConversionAdapter = {
       if (request.outputFormat === 'gz') {
         const tarPath = join(workDir, `${basename(request.sourcePath)}.tar`)
         const tarResult = await runSevenZip({
-          args: ['a', '-ttar', tarPath, join(extractDir, '*'), '-y'],
+          args: ['a', '-ttar', tarPath, join(extractDir, '*'), '-y', ...getSevenZipThreadArgs()],
           signal,
           timeoutMs: 180_000
         })
@@ -205,7 +206,7 @@ export const archiveAdapter: ConversionAdapter = {
         }
 
         const gzResult = await runSevenZip({
-          args: ['a', '-tgzip', outputPath, tarPath, '-y'],
+          args: ['a', '-tgzip', outputPath, tarPath, '-y', ...getSevenZipThreadArgs()],
           signal,
           timeoutMs: 180_000
         })
@@ -226,7 +227,8 @@ export const archiveAdapter: ConversionAdapter = {
             outputPath,
             join(extractDir, '*'),
             `-mx=${settings.compressionLevel}`,
-            '-y'
+            '-y',
+            ...getSevenZipThreadArgs()
           ],
           signal,
           timeoutMs: 180_000
@@ -279,5 +281,6 @@ export const archiveAdapter: ConversionAdapter = {
         // ignore
       }
     }
+    })
   }
 }

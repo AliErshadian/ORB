@@ -4,7 +4,8 @@ import { isConversionSupported } from '../../recommendation/compatibility'
 import { runFfmpeg, parseFfmpegProgress } from '../ffmpeg/runner'
 import { probeMedia } from '../ffmpeg/probe'
 import { getFfmpegPath } from '../ffmpeg/paths'
-import { ensureParentDir, uniqueOutputPath } from '../pathUtils'
+import { ensureParentDir, withClaimedOutputPath } from '../pathUtils'
+import { getVp9CpuUsed, getX264Preset } from '../resourceProfile'
 import type {
   ConversionAdapter,
   ConversionProgress,
@@ -72,12 +73,21 @@ function videoCodecFor(output: FormatId, override?: string): string[] {
   if (safe) return ['-c:v', safe]
   switch (output) {
     case 'webm':
-      return ['-c:v', 'libvpx-vp9', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4']
+      return [
+        '-c:v',
+        'libvpx-vp9',
+        '-row-mt',
+        '1',
+        '-deadline',
+        'good',
+        '-cpu-used',
+        getVp9CpuUsed()
+      ]
     case 'mp4':
     case 'mov':
     case 'mkv':
     case 'avi':
-      return ['-c:v', 'libx264', '-preset', 'medium', '-pix_fmt', 'yuv420p']
+      return ['-c:v', 'libx264', '-preset', getX264Preset(), '-pix_fmt', 'yuv420p']
     default:
       return ['-c:v', 'libx264', '-pix_fmt', 'yuv420p']
   }
@@ -140,7 +150,7 @@ export const videoAdapter: ConversionAdapter = {
     }
 
     const settings = asVideoSettings(request.settings)
-    const outputPath = uniqueOutputPath(request.outputPath)
+    return withClaimedOutputPath(request.outputPath, async (outputPath) => {
     ensureParentDir(outputPath)
 
     onProgress?.({
@@ -256,6 +266,7 @@ export const videoAdapter: ConversionAdapter = {
         'CONVERSION_FAILED'
       )
     }
+    })
   }
 }
 

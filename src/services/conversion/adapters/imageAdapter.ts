@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { basename, dirname, extname, join } from 'path'
-import { existsSync, mkdirSync, statSync, unlinkSync } from 'fs'
+import { existsSync, statSync, unlinkSync } from 'fs'
 import type { FormatId } from '../../../shared/formats'
 import { isConversionSupported } from '../../recommendation/compatibility'
 import type {
@@ -12,6 +12,7 @@ import type {
 } from '../types'
 import { DEFAULT_IMAGE_SETTINGS } from '../types'
 import { decodeHeicToRgba } from '../engines/heicDecode'
+import { ensureParentDir, withClaimedOutputPath } from '../pathUtils'
 
 const IMAGE_INPUTS: FormatId[] = [
   'png',
@@ -67,27 +68,6 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n))
 }
 
-function ensureParentDir(filePath: string): void {
-  const dir = dirname(filePath)
-  if (!existsSync(dir)) {
-    mkdirSync(dir, { recursive: true })
-  }
-}
-
-function uniqueOutputPath(desired: string): string {
-  if (!existsSync(desired)) return desired
-  const dir = dirname(desired)
-  const ext = extname(desired)
-  const base = basename(desired, ext)
-  let i = 1
-  while (i < 1000) {
-    const candidate = join(dir, `${base} (${i})${ext}`)
-    if (!existsSync(candidate)) return candidate
-    i += 1
-  }
-  return join(dir, `${base}-${Date.now()}${ext}`)
-}
-
 export const imageAdapter: ConversionAdapter = {
   id: 'image-sharp',
   category: 'image',
@@ -134,8 +114,8 @@ export const imageAdapter: ConversionAdapter = {
     }
 
     const settings = asImageSettings(request.settings)
-    let outputPath = uniqueOutputPath(request.outputPath)
 
+    return withClaimedOutputPath(request.outputPath, async (outputPath) => {
     try {
       ensureParentDir(outputPath)
       onProgress?.({
@@ -301,6 +281,7 @@ export const imageAdapter: ConversionAdapter = {
       }
       return fail(message, 'CONVERSION_FAILED')
     }
+    })
   }
 }
 

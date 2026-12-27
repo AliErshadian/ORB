@@ -7,6 +7,7 @@ import { registerGlobalShortcuts, unregisterGlobalShortcuts } from './shortcuts/
 import { syncAutoLaunchFromSettings } from './platform/autoLaunch'
 import { registerIpcHandlers, unregisterIpcHandlers } from './ipc/handlers'
 import { conversionManager } from '../services/conversion/manager'
+import { applyEngineRuntime } from '../services/conversion/engineRuntime'
 import { jobQueue } from '../services/queue'
 
 // Single-instance lock — floating assistants should not multiply
@@ -30,6 +31,7 @@ app.whenReady().then(async () => {
 
   await initDatabase()
   markInterruptedJobsFailed()
+  applyEngineRuntime()
   registerIpcHandlers()
   syncAutoLaunchFromSettings()
   createTray()

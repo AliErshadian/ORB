@@ -2,7 +2,12 @@ import { mkdirSync, writeFileSync, symlinkSync, rmSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 import { describe, expect, it, afterEach } from 'vitest'
-import { assertSafeExtractedTree, uniqueOutputPath } from '../../src/services/conversion/pathUtils'
+import {
+  assertSafeExtractedTree,
+  claimOutputPath,
+  releaseOutputPath,
+  uniqueOutputPath
+} from '../../src/services/conversion/pathUtils'
 
 const dirs: string[] = []
 
@@ -64,5 +69,17 @@ describe('uniqueOutputPath', () => {
     const next = uniqueOutputPath(desired)
     expect(next).not.toBe(desired)
     expect(next).toContain('out (1).webp')
+  })
+
+  it('claims distinct paths for parallel jobs targeting the same name', () => {
+    const root = tempDir()
+    const desired = join(root, 'photo.webp')
+    const first = claimOutputPath(desired)
+    const second = claimOutputPath(desired)
+    expect(first).toBe(desired)
+    expect(second).not.toBe(first)
+    expect(second).toContain('photo (1).webp')
+    releaseOutputPath(first)
+    releaseOutputPath(second)
   })
 })

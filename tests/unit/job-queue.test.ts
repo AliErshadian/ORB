@@ -28,7 +28,7 @@ describe('JobQueue', () => {
   let queue: JobQueue
 
   beforeEach(() => {
-    queue = new JobQueue()
+    queue = new JobQueue({ concurrency: 1 })
   })
 
   it('enqueues a batch and processes jobs to completion', async () => {
@@ -203,5 +203,54 @@ describe('JobQueue', () => {
     await new Promise<void>((resolve) => {
       queue.on('batch-idle', () => resolve())
     })
+  })
+
+  it('runs multiple jobs at the same time when concurrency allows', async () => {
+    const { conversionManager } = await import('../../src/services/conversion/manager')
+    let started = 0
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    ;(conversionManager.convert as ReturnType<typeof vi.fn>).mockImplementation(
+      async ({ jobId }: { jobId: string }) => {
+        started += 1
+        await gate
+        return {
+          jobId,
+          success: true,
+          outputPath: `C:\\out\\${jobId}.webp`,
+          sourceSize: 100,
+          outputSize: 50,
+          durationMs: 5
+        }
+      }
+    )
+
+    const parallel = new JobQueue({ concurrency: 2 })
+    parallel.enqueueBatch([
+      {
+        sourcePath: 'C:\\in\\a.png',
+        sourceFormat: 'png',
+        outputFormat: 'webp',
+        outputDirectory: 'C:\\out'
+      },
+      {
+        sourcePath: 'C:\\in\\b.png',
+        sourceFormat: 'png',
+        outputFormat: 'webp',
+        outputDirectory: 'C:\\out'
+      }
+    ])
+
+    await new Promise((r) => setTimeout(r, 30))
+    expect(started).toBe(2)
+    expect(parallel.getSnapshot().jobs.filter((j) => j.status === 'running')).toHaveLength(2)
+
+    release()
+    await new Promise<void>((resolve) => {
+      parallel.on('batch-idle', () => resolve())
+    })
+    expect(parallel.getSnapshot().completed).toBe(2)
   })
 })

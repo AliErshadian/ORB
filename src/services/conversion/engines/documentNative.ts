@@ -13,7 +13,7 @@ import { mkdtempSync } from 'fs'
 import JSZip from 'jszip'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import ExcelJS from 'exceljs-hardened'
-import { uniqueOutputPath } from '../pathUtils'
+import { claimOutputPath, releaseOutputPath } from '../pathUtils'
 
 /** Hard caps for untrusted spreadsheet inputs (bytes / cells). */
 export const WORKBOOK_MAX_BYTES = 32 * 1024 * 1024
@@ -734,9 +734,13 @@ export function settleMultiPageOutputs(
   for (let i = 0; i < produced.length; i++) {
     const preferred =
       i === 0 ? desiredPath : join(dir, `${base}-page-${i + 1}${ext}`)
-    const target = i === 0 ? preferred : uniqueOutputPath(preferred)
-    if (produced[i] !== target) {
-      renameSync(produced[i], target)
+    const target = i === 0 ? preferred : claimOutputPath(preferred)
+    try {
+      if (produced[i] !== target) {
+        renameSync(produced[i], target)
+      }
+    } finally {
+      if (i > 0) releaseOutputPath(target)
     }
   }
   return desiredPath

@@ -6,7 +6,7 @@ import {
   mkdtempSync,
   readdirSync,
   realpathSync,
-  statSync
+  statSync,
 } from 'fs'
 import { tmpdir } from 'os'
 import type { FormatId } from '../../shared/formats'
@@ -85,6 +85,58 @@ export function uniqueOutputPath(desired: string): string {
     i += 1
   }
   return join(dir, `${base}-${Date.now()}${ext}`)
+}
+
+const reservedOutputPaths = new Set<string>()
+
+function outputPathKey(filePath: string): string {
+  const normalized = resolve(filePath)
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized
+}
+
+function isOutputPathTaken(filePath: string): boolean {
+  return existsSync(filePath) || reservedOutputPaths.has(outputPathKey(filePath))
+}
+
+/**
+ * Reserve a collision-safe output path for a parallel job.
+ * Call releaseOutputPath when the conversion finishes or fails.
+ */
+export function claimOutputPath(desired: string): string {
+  const dir = dirname(desired)
+  const ext = extname(desired)
+  const base = basename(desired, ext)
+
+  let candidate = desired
+  if (isOutputPathTaken(candidate)) {
+    candidate = join(dir, `${base}-${Date.now()}${ext}`)
+    for (let i = 1; i < 1000; i++) {
+      const next = join(dir, `${base} (${i})${ext}`)
+      if (!isOutputPathTaken(next)) {
+        candidate = next
+        break
+      }
+    }
+  }
+
+  reservedOutputPaths.add(outputPathKey(candidate))
+  return candidate
+}
+
+export function releaseOutputPath(filePath: string): void {
+  reservedOutputPaths.delete(outputPathKey(filePath))
+}
+
+export async function withClaimedOutputPath<T>(
+  desired: string,
+  run: (outputPath: string) => Promise<T>
+): Promise<T> {
+  const outputPath = claimOutputPath(desired)
+  try {
+    return await run(outputPath)
+  } finally {
+    releaseOutputPath(outputPath)
+  }
 }
 
 export function buildOutputPath(

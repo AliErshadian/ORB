@@ -26,7 +26,7 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 - Rejects symbolic links and unsafe archive paths; verifies the ZIP with 7-Zip after creation
 - EN/FA localization with RTL for Persian
 - Unit + integration tests cover planning, structure, duplicates, Unicode/Persian names, password ZIPs, integrity, and cancellation cleanup
-- Verified: `npm run typecheck`, `npm test` (136 tests), `npm run build`
+- Verified: `npm run typecheck`, `npm test` (138 tests), `npm run build`
 
 ## Status
 
@@ -131,7 +131,8 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 
 ## Phase 8 — Implemented
 
-- Sequential job queue with per-file progress
+- Parallel job queue with per-file progress (concurrency follows the resource profile)
+- Sharp and FFmpeg use multiple threads; Performance mode uses more cores and faster encoder presets
 - Batch start for multi-file drops (shared output format)
 - Pause / resume / cancel batch / retry failed jobs
 - Collision-safe output paths per job

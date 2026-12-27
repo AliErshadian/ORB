@@ -25,6 +25,7 @@ import { applyAutoLaunch } from '../platform/autoLaunch'
 import { updateGlobalShortcut } from '../shortcuts/globalShortcuts'
 import { notifyTray } from '../tray/trayManager'
 import { setResourceUsageProfile } from '../../services/conversion/resourceProfile'
+import { applyEngineRuntime } from '../../services/conversion/engineRuntime'
 import { handleFilesDetect, handleFilesAnalyze } from './fileHandlers'
 import {
   handleConversionDiscardOutput,
@@ -187,6 +188,7 @@ function getSenderWindow(event: Electron.IpcMainInvokeEvent): BrowserWindow | nu
 
 export function registerIpcHandlers(): void {
   setResourceUsageProfile(getSettings().resourceUsage)
+  applyEngineRuntime()
 
   const handle = (
     channel: string,
@@ -378,6 +380,7 @@ export function registerIpcHandlers(): void {
       }
       if (sanitized.resourceUsage !== undefined) {
         setResourceUsageProfile(sanitized.resourceUsage)
+        applyEngineRuntime()
       }
 
       return ok(next)
@@ -391,6 +394,7 @@ export function registerIpcHandlers(): void {
     updateGlobalShortcut(settings.globalShortcut)
     applyNativeTheme(settings.theme)
     setResourceUsageProfile(settings.resourceUsage)
+    applyEngineRuntime()
     return ok(settings)
   })
 

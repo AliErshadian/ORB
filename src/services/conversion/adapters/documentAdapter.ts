@@ -31,7 +31,7 @@ import {
   xlsxToCsv,
   xlsxToPdf
 } from '../engines/documentNative'
-import { ensureParentDir, uniqueOutputPath } from '../pathUtils'
+import { ensureParentDir, withClaimedOutputPath } from '../pathUtils'
 import type {
   ConversionAdapter,
   ConversionProgress,
@@ -159,7 +159,7 @@ export const documentAdapter: ConversionAdapter = {
     }
 
     const settings = asDocSettings(request.settings)
-    const outputPath = uniqueOutputPath(request.outputPath)
+    return withClaimedOutputPath(request.outputPath, async (outputPath) => {
     ensureParentDir(outputPath)
 
     const canNative = nativeSupported(request.sourceFormat, request.outputFormat)
@@ -228,6 +228,7 @@ export const documentAdapter: ConversionAdapter = {
         code === 'MISSING_ENGINE' ? 'MISSING_ENGINE' : 'CONVERSION_FAILED'
       )
     }
+    })
   }
 }
 
