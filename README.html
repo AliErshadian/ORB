@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ORB Converter</title>
+  <style>
+    :root {
+      --bg: #050816;
+      --bg-soft: #0b1224;
+      --card: rgba(15, 23, 42, 0.78);
+      --line: rgba(255, 255, 255, 0.1);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --violet: #a855f7;
+      --blue: #3b82f6;
+      --ok: #34d399;
+      --shadow: 0 24px 80px rgba(88, 28, 135, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.22), transparent 28%),
+        radial-gradient(circle at 85% 0%, rgba(34, 211, 238, 0.16), transparent 26%),
+        linear-gradient(180deg, #070b18 0%, var(--bg) 42%, #04060f 100%);
+      line-height: 1.6;
+    }
+
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, kbd {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 0.92em;
+    }
+    code {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.1em 0.4em;
+    }
+    kbd {
+      display: inline-block;
+      padding: 0.12em 0.45em;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .wrap { width: min(1080px, calc(100% - 32px)); margin: 0 auto; }
+    header.hero {
+      padding: 56px 0 28px;
+      text-align: center;
+    }
+    .orb {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 10px rgba(168, 85, 247, 0.08), 0 0 48px rgba(34, 211, 238, 0.28);
+    }
+    h1 {
+      margin: 18px 0 8px;
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      letter-spacing: -0.04em;
+      background: linear-gradient(90deg, #67e8f9, #c4b5fd 55%, #f0abfc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead { max-width: 680px; margin: 0 auto 18px; color: #cbd5e1; font-size: 1.08rem; }
+    .privacy {
+      display: inline-block;
+      margin: 0 0 22px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      background: rgba(16, 185, 129, 0.12);
+      color: #a7f3d0;
+      font-size: 0.92rem;
+    }
+    .badges, .nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .badge, .nav a {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+      padding: 6px 12px;
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+    .nav { margin: 28px 0 8px; }
+    .nav a:hover { text-decoration: none; border-color: rgba(34, 211, 238, 0.45); }
+
+    section { padding: 28px 0; }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.45rem;
+      letter-spacing: -0.03em;
+    }
+    h3 { margin: 22px 0 10px; font-size: 1.05rem; color: #ddd6fe; }
+    p { color: #cbd5e1; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      box-shadow: var(--shadow);
+    }
+    .card strong { display: block; margin-bottom: 6px; color: #f8fafc; }
+    .card span { color: var(--muted); font-size: 0.94rem; }
+
+    ol.steps { padding-left: 1.2rem; color: #cbd5e1; }
+    ol.steps li { margin: 8px 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--line);
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th { color: #c4b5fd; font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    td { color: #dbe4f0; font-size: 0.95rem; }
+
+    pre {
+      overflow: auto;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #020617;
+      color: #e2e8f0;
+    }
+    ul.clean { color: #cbd5e1; padding-left: 1.15rem; }
+    .note {
+      border-left: 3px solid var(--violet);
+      padding: 8px 0 8px 14px;
+      color: var(--muted);
+    }
+    footer {
+      padding: 28px 0 48px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero wrap">
+    <img class="orb" src="./resources/icons/icon-256.png" alt="ORB Converter icon" />
+    <h1>ORB Converter</h1>
+    <p class="lead">A local-first floating file conversion assistant. A glowing orb stays above your windows. Drop files onto it to detect, convert, compress, or pack them into a ZIP — all on your machine.</p>
+    <div class="privacy">No uploads. No cloud processing.</div>
+    <div class="badges">
+      <span class="badge">Windows · macOS · Linux</span>
+      <span class="badge">Batch up to 500 files</span>
+      <span class="badge">English / فارسی</span>
+      <span class="badge">MIT + third-party engines</span>
+    </div>
+    <nav class="nav">
+      <a href="#features">Features</a>
+      <a href="#usage">How to use</a>
+      <a href="#convert">Convert</a>
+      <a href="#compress">Compress</a>
+      <a href="#zip">ZIP</a>
+      <a href="#performance">Performance</a>
+      <a href="#dev">Development</a>
+      <a href="#license">License</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section id="features">
+      <h2>Features</h2>
+      <div class="grid">
+        <article class="card"><strong>Always-on-top orb</strong><span>Drag-and-drop, tray controls, and a global shortcut.</span></article>
+        <article class="card"><strong>Signature detection</strong><span>Reads magic bytes, then recommends valid outputs.</span></article>
+        <article class="card"><strong>Convert, compress, ZIP</strong><span>One file or a batch of up to 500.</span></article>
+        <article class="card"><strong>Parallel jobs</strong><span>Per-file progress, pause, resume, cancel, and retry.</span></article>
+        <article class="card"><strong>History and Quick Convert</strong><span>Recent files and the last successful profile.</span></article>
+        <article class="card"><strong>Local engines</strong><span>Bundled image, media, and archive tools. Optional LibreOffice.</span></article>
+      </div>
+    </section>
+
+    <section id="usage">
+      <h2>How to use</h2>
+      <ol class="steps">
+        <li>Show the orb with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> on Windows/Linux or <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> on macOS, or from the tray.</li>
+        <li>Drop files or a folder onto the orb, or click the idle orb and choose <strong>Add Files</strong> / <strong>Open Folder</strong>.</li>
+        <li>Pick <strong>Convert Format</strong>, <strong>Compress File</strong>, or <strong>Create ZIP Archive</strong>.</li>
+        <li>Watch progress, then open the result or its folder.</li>
+      </ol>
+      <p class="note">Drop extra files onto the action panel to add them to the current batch. Folders expand to top-level supported files.</p>
+
+      <h3>Quick Actions</h3>
+      <p>Click the idle orb to open the radial menu. Right-click still opens the classic context menu.</p>
+      <table>
+        <thead><tr><th>Action</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>Add Files</td><td>Pick one or more files</td></tr>
+          <tr><td>Open Folder</td><td>Load top-level supported files from a folder</td></tr>
+          <tr><td>History</td><td>Open conversion history</td></tr>
+          <tr><td>Quick Convert</td><td>Reuse the last compatible successful conversion</td></tr>
+          <tr><td>Recent Files</td><td>Re-detect recently used paths</td></tr>
+          <tr><td>Settings</td><td>Language, theme, shortcut, output folder, resource usage</td></tr>
+          <tr><td>Pin</td><td>Keep the radial menu open</td></tr>
+          <tr><td>Hide</td><td>Hide the orb</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="convert">
+      <h2>Convert</h2>
+      <p>ORB detects the real format from magic bytes, then offers only conversions the engines can run.</p>
+      <table>
+        <thead><tr><th>Category</th><th>Inputs</th><th>Typical outputs</th></tr></thead>
+        <tbody>
+          <tr><td>Images</td><td>PNG, JPG, WebP, AVIF, TIFF, GIF, BMP, SVG, HEIC/HEIF</td><td>PNG, JPG, WebP, AVIF, TIFF, GIF</td></tr>
+          <tr><td>Audio</td><td>MP3, WAV, FLAC, AAC, OGG, M4A</td><td>MP3, WAV, FLAC, AAC, OGG, M4A</td></tr>
+          <tr><td>Video</td><td>MP4, MOV, MKV, WebM, AVI; GIF → MP4</td><td>MP4, MOV, MKV, WebM, AVI; extract audio</td></tr>
+          <tr><td>Documents</td><td>PDF, DOCX, ODT, TXT, XLSX, CSV, PPTX</td><td>PDF, TXT, PNG/JPG, CSV, XLSX, ODT</td></tr>
+          <tr><td>Archives</td><td>ZIP, 7Z, TAR, GZ, RAR</td><td>ZIP, 7Z, TAR, GZ</td></tr>
+        </tbody>
+      </table>
+      <ul class="clean">
+        <li>HEIC/HEIF photos decode locally, then convert to JPG, PNG, WebP, AVIF, or TIFF</li>
+        <li>BMP and HEIC are input-only</li>
+        <li>RAR can be extracted and converted to ZIP, 7Z, or TAR; RAR creation is unsupported</li>
+        <li>Office conversions such as DOCX/ODT/PPTX/XLSX → PDF need LibreOffice installed (<code>soffice</code>)</li>
+        <li>Outputs never overwrite an existing file; collisions become <code>name (1).ext</code></li>
+      </ul>
+    </section>
+
+    <section id="compress">
+      <h2>Compress</h2>
+      <p>Same-format compression writes a new file and leaves the source untouched.</p>
+      <p><strong>Supported:</strong> JPG/JPEG, PNG, WebP, AVIF, TIFF, GIF; MP3, AAC, OGG, M4A, FLAC, WAV; MP4, MOV, MKV, WebM, AVI; ZIP, 7Z, TAR; PDF.</p>
+      <p><strong>Not offered:</strong> DOCX, XLSX, PPTX, ODT, CSV, TXT, SVG, BMP, HEIC, RAR, GZ. The UI explains why for each of these.</p>
+      <p>Presets: Recommended, Balanced, Maximum.</p>
+    </section>
+
+    <section id="zip">
+      <h2>Create ZIP Archive</h2>
+      <ul class="clean">
+        <li>Mix files and folders, add more items, or remove items before creating</li>
+        <li>Set archive name, output folder, compression level (Store / Fast / Normal / Maximum), and folder structure</li>
+        <li>Optional AES-256 password through bundled 7-Zip</li>
+        <li>Sources stay in place; incomplete temp files are removed on cancel or failure</li>
+        <li>Symbolic links and unsafe archive paths are rejected; the finished ZIP is verified with 7-Zip</li>
+      </ul>
+    </section>
+
+    <section id="performance">
+      <h2>Performance</h2>
+      <p>Batch convert and compress run in parallel. Thread counts follow <strong>Settings → Resource usage</strong>.</p>
+      <table>
+        <thead><tr><th>Profile</th><th>Batch jobs</th><th>Engine threads</th></tr></thead>
+        <tbody>
+          <tr><td>Eco</td><td>1</td><td>1</td></tr>
+          <tr><td>Balanced</td><td>up to 4</td><td>about half the CPU cores</td></tr>
+          <tr><td>Performance</td><td>up to 8</td><td>all CPU cores, faster video presets</td></tr>
+        </tbody>
+      </table>
+      <p>Sharp, FFmpeg, and 7-Zip honor the same profile. LibreOffice conversions stay serialized.</p>
+    </section>
+
+    <section id="requirements">
+      <h2>Requirements</h2>
+      <ul class="clean">
+        <li>Node.js 20+ (22+ recommended)</li>
+        <li>npm 10+</li>
+        <li>Windows 10/11 x64, macOS (Apple Silicon or Intel), or Linux x64</li>
+      </ul>
+      <p>LibreOffice is optional and only needed for office-document conversions that the built-in engines cannot handle.</p>
+      <h3>Platform notes</h3>
+      <ul class="clean">
+        <li><strong>Windows:</strong> Prefer the NSIS installer or portable build from <code>release/</code></li>
+        <li><strong>macOS:</strong> Build the DMG on macOS. The orb uses a panel-style floating window</li>
+        <li><strong>Linux / Wayland:</strong> Some compositors limit transparency and always-on-top. Set <code>ORB_DISABLE_GPU=1</code> if the window renders incorrectly</li>
+      </ul>
+      <h3>Engines</h3>
+      <table>
+        <thead><tr><th>Engine</th><th>Used for</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Sharp</td><td>Images</td><td>Bundled</td></tr>
+          <tr><td>heic-decode</td><td>HEIC / HEIF photos</td><td>Bundled WASM decoder</td></tr>
+          <tr><td>FFmpeg / FFprobe</td><td>Audio and video</td><td>Bundled via <code>ffmpeg-static</code> / <code>ffprobe-static</code></td></tr>
+          <tr><td>7-Zip</td><td>Archives and Create ZIP</td><td>Bundled via <code>7zip-bin</code></td></tr>
+          <tr><td>LibreOffice</td><td>Office documents</td><td>Optional system install</td></tr>
+          <tr><td>sql.js</td><td>Settings and history</td><td>Bundled WASM</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="dev">
+      <h2>Development</h2>
+      <pre><code>npm install
+npm run dev</code></pre>
+      <p>If Electron fails to start after install, approve the install scripts for Electron, esbuild, and <code>ffmpeg-static</code>, then reinstall.</p>
+      <h3>Scripts</h3>
+      <table>
+        <thead><tr><th>Command</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>npm run dev</code></td><td>Start Electron in development</td></tr>
+          <tr><td><code>npm run build</code></td><td>Build main, preload, and renderer</td></tr>
+          <tr><td><code>npm test</code></td><td>Run unit and integration tests</td></tr>
+          <tr><td><code>npm run typecheck</code></td><td>TypeScript checks</td></tr>
+          <tr><td><code>npm run ci</code></td><td>Typecheck, test, and production build</td></tr>
+          <tr><td><code>npm run icons</code></td><td>Generate <code>icon.ico</code> from <code>icon.png</code></td></tr>
+          <tr><td><code>npm run pack</code></td><td>Build an unpacked app directory</td></tr>
+          <tr><td><code>npm run dist:win</code></td><td>Windows NSIS + portable packages</td></tr>
+          <tr><td><code>npm run dist:mac</code></td><td>macOS DMG</td></tr>
+          <tr><td><code>npm run dist:linux</code></td><td>Linux AppImage + deb</td></tr>
+          <tr><td><code>npm run dist</code></td><td>Package for the current host platform</td></tr>
+        </tbody>
+      </table>
+      <p>Artifacts are written to <code>release/</code>.</p>
+    </section>
+
+    <section id="architecture">
+      <h2>Architecture</h2>
+      <pre><code>src/
+  main/           Electron main process (window, tray, IPC, storage)
+  preload/        Secure contextBridge API
+  renderer/       React UI (orb + panels)
+  shared/         Shared types and IPC contracts
+  services/       Detection, recommendation, conversion, queue</code></pre>
+      <p>Security baseline:</p>
+      <ul class="clean">
+        <li><code>contextIsolation: true</code></li>
+        <li><code>nodeIntegration: false</code></li>
+        <li>Renderer sandbox enabled</li>
+        <li>IPC channel allowlists</li>
+        <li>Path validation for open and reveal operations</li>
+      </ul>
+    </section>
+
+    <section id="license">
+      <h2>License</h2>
+      <p>ORB Converter source is MIT — see <a href="./LICENSE">LICENSE</a>.</p>
+      <p>Packaged builds also ship third-party engines with their own licenses, including GPL FFmpeg/FFprobe, LGPL 7-Zip and libheif, Apache-2.0 Sharp, and the UnRAR restriction for RAR extraction. See <a href="./THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p>
+    </section>
+  </main>
+
+  <footer class="wrap">ORB Converter · local-first file conversion</footer>
+</body>
+</html>

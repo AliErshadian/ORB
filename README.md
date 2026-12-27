@@ -1,22 +1,37 @@
-# ORB Converter
-
-A local-first floating file conversion assistant. A glowing orb stays above your windows. Drop files onto it to detect, convert, compress, or pack them into a ZIP — all on your machine.
-
-**No uploads. No cloud processing.**
+<div align="center">
+  <img src="./resources/icons/icon-256.png" alt="ORB Converter" width="112" height="112" />
+  <h1>ORB Converter</h1>
+  <p>A local-first floating file conversion assistant. A glowing orb stays above your windows. Drop files onto it to detect, convert, compress, or pack them into a ZIP — all on your machine.</p>
+  <p><strong>No uploads. No cloud processing.</strong></p>
+  <p>
+    <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-6366f1" />
+    <img alt="Batch size" src="https://img.shields.io/badge/batch-up%20to%20500%20files-22d3ee" />
+    <img alt="Languages" src="https://img.shields.io/badge/UI-English%20%2F%20Persian-a855f7" />
+    <img alt="License" src="https://img.shields.io/badge/license-MIT-34d399" />
+  </p>
+  <p><a href="./README.html"><strong>Open the styled HTML README</strong></a></p>
+</div>
 
 ## Features
 
-- Always-on-top orb with drag-and-drop, tray controls, and a global shortcut
-- Format detection from file signatures, with recommendations for valid outputs
-- Convert, compress, or create a ZIP from one file or a batch of up to 500
-- Parallel batch jobs with per-file progress, pause, resume, cancel, and retry
-- Conversion history, recent files, and Quick Convert from the last successful profile
-- English and Persian UI, light / dark / system theme
-- Bundled image, media, and archive engines; optional LibreOffice for office documents
+<table>
+  <tr>
+    <td><strong>Always-on-top orb</strong><br/>Drag-and-drop, tray controls, and a global shortcut</td>
+    <td><strong>Signature detection</strong><br/>Reads magic bytes, then recommends valid outputs</td>
+  </tr>
+  <tr>
+    <td><strong>Convert, compress, ZIP</strong><br/>One file or a batch of up to 500</td>
+    <td><strong>Parallel jobs</strong><br/>Per-file progress, pause, resume, cancel, and retry</td>
+  </tr>
+  <tr>
+    <td><strong>History and Quick Convert</strong><br/>Recent files and the last successful profile</td>
+    <td><strong>Local engines</strong><br/>Bundled image, media, and archive tools; optional LibreOffice</td>
+  </tr>
+</table>
 
 ## How to use
 
-1. Show the orb with **Ctrl+Shift+O** (Windows/Linux) or **Cmd+Shift+O** (macOS), or from the tray.
+1. Show the orb with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> (Windows/Linux) or <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> (macOS), or from the tray.
 2. Drop files or a folder onto the orb, or click the idle orb and choose **Add Files** / **Open Folder**.
 3. Pick an action:
    - **Convert Format** — choose a recommended output and settings
