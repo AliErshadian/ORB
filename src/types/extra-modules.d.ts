@@ -1,3 +1,14 @@
+declare module 'heic-decode' {
+  interface HeicDecodeResult {
+    width: number
+    height: number
+    data: Uint8ClampedArray
+  }
+
+  function decode(options: { buffer: Buffer | Uint8Array }): Promise<HeicDecodeResult>
+  export default decode
+}
+
 declare module '7zip-bin' {
   export const path7za: string
   export const path7x: string

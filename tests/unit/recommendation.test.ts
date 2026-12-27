@@ -27,6 +27,12 @@ describe('compatibility graph', () => {
     expect(outs).toEqual(expect.arrayContaining(['webp', 'avif', 'jpg', 'png']))
   })
 
+  it('allows HEIC → JPG / PNG / WebP', () => {
+    const outs = getCompatibleOutputs('heic')
+    expect(outs).toEqual(expect.arrayContaining(['jpg', 'png', 'webp', 'avif']))
+    expect(isConversionSupported('heic', 'heic')).toBe(false)
+  })
+
   it('allows MP4 → WebM / MKV', () => {
     expect(isConversionSupported('mp4', 'webm')).toBe(true)
     expect(isConversionSupported('mp4', 'mkv')).toBe(true)
@@ -56,6 +62,19 @@ describe('recommendForFile', () => {
     )
     const topFormats = result.recommendations.slice(0, 3).map((r) => r.format)
     expect(topFormats).toEqual(expect.arrayContaining(['webp']))
+  })
+
+  it('ranks JPEG highly for HEIC photos', () => {
+    const result = recommendForFile(
+      analysis({
+        format: 'heic',
+        category: 'image',
+        name: 'IMG_0001.heic',
+        image: { width: 4032, height: 3024, hasAlpha: false }
+      })
+    )
+    expect(result.unsupported).toBe(false)
+    expect(result.recommendations[0]?.format).toBe('jpg')
   })
 
   it('recommends MP3 / FLAC for WAV', () => {

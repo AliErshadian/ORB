@@ -56,6 +56,7 @@ describe('compression eligibility', () => {
       'csv',
       'svg',
       'bmp',
+      'heic',
       'rar',
       'gz'
     ] as FormatId[]) {

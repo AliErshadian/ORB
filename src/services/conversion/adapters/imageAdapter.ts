@@ -11,6 +11,7 @@ import type {
   ImageConversionSettings
 } from '../types'
 import { DEFAULT_IMAGE_SETTINGS } from '../types'
+import { decodeHeicToRgba } from '../engines/heicDecode'
 
 const IMAGE_INPUTS: FormatId[] = [
   'png',
@@ -18,6 +19,7 @@ const IMAGE_INPUTS: FormatId[] = [
   'jpeg',
   'webp',
   'avif',
+  'heic',
   'tiff',
   'bmp',
   'gif',
@@ -143,10 +145,29 @@ export const imageAdapter: ConversionAdapter = {
         message: 'Loading image'
       })
 
-      let pipeline = sharp(request.sourcePath, {
-        animated: request.sourceFormat === 'gif',
-        failOn: 'error'
-      })
+      let pipeline: ReturnType<typeof sharp>
+      if (request.sourceFormat === 'heic') {
+        onProgress?.({
+          jobId: request.jobId,
+          progress: 0.08,
+          stage: 'loading',
+          message: 'Decoding HEIC'
+        })
+        const decoded = await decodeHeicToRgba(request.sourcePath)
+        pipeline = sharp(decoded.data, {
+          raw: {
+            width: decoded.width,
+            height: decoded.height,
+            channels: 4
+          },
+          failOn: 'error'
+        })
+      } else {
+        pipeline = sharp(request.sourcePath, {
+          animated: request.sourceFormat === 'gif',
+          failOn: 'error'
+        })
+      }
 
       if (signal?.aborted) return fail('Conversion cancelled', 'CANCELLED')
 

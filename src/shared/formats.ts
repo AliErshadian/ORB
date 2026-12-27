@@ -14,6 +14,7 @@ export type FormatId =
   | 'jpeg'
   | 'webp'
   | 'avif'
+  | 'heic'
   | 'tiff'
   | 'bmp'
   | 'gif'
@@ -86,6 +87,18 @@ export const FORMAT_DEFINITIONS: Record<Exclude<FormatId, 'unknown'>, FormatDefi
     label: 'AVIF',
     mimeTypes: ['image/avif'],
     extensions: ['.avif']
+  },
+  heic: {
+    id: 'heic',
+    category: 'image',
+    label: 'HEIC',
+    mimeTypes: [
+      'image/heic',
+      'image/heif',
+      'image/heic-sequence',
+      'image/heif-sequence'
+    ],
+    extensions: ['.heic', '.heif', '.hif']
   },
   tiff: {
     id: 'tiff',
@@ -287,6 +300,7 @@ export const FORMAT_DEFINITIONS: Record<Exclude<FormatId, 'unknown'>, FormatDefi
 export function normalizeFormatId(id: string): FormatId {
   const lower = id.toLowerCase()
   if (lower === 'jpeg') return 'jpg'
+  if (lower === 'heif' || lower === 'hif') return 'heic'
   if (lower in FORMAT_DEFINITIONS) {
     return lower as FormatId
   }

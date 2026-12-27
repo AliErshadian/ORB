@@ -29,6 +29,7 @@
     "ffmpeg-static": "^5.2.0",
     "ffprobe-static": "^3.1.0",
     "framer-motion": "^11.15.0",
+    "heic-decode": "^2.1.0",
     "i18next": "^26.3.4",
     "jszip": "^3.10.1",
     "node-unrar-js": "^2.0.2",
@@ -80,7 +81,9 @@
       "**/node_modules/7zip-bin/**",
       "**/node_modules/@napi-rs/canvas/**",
       "**/node_modules/sql.js/dist/*.wasm",
-      "**/node_modules/node-unrar-js/**"
+      "**/node_modules/node-unrar-js/**",
+      "**/node_modules/heic-decode/**",
+      "**/node_modules/libheif-js/**"
     ],
     "extraResources": [
       {

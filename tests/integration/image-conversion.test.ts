@@ -220,7 +220,65 @@ describe('imageAdapter real conversion (sharp)', () => {
     unlinkSync(result.outputPath!)
   }, 30000)
 
+  it('converts HEIC to JPEG', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'orb-img-'))
+    const sourcePath = join(dir, 'photo.heic')
+    copyFileSync(join(FIX, 'sample.heic'), sourcePath)
+    const outputPath = join(dir, 'photo.jpg')
+
+    const result = await imageAdapter.convert({
+      jobId: randomUUID(),
+      sourcePath,
+      sourceFormat: 'heic',
+      outputFormat: 'jpg',
+      outputPath,
+      settings: {
+        quality: 85,
+        keepAspectRatio: true,
+        preserveTransparency: false,
+        stripMetadata: true
+      }
+    })
+
+    expect(result.success).toBe(true)
+    expect(existsSync(result.outputPath!)).toBe(true)
+    expect(matchSignatures(readFileSync(result.outputPath!))).toBe('jpg')
+    const meta = await sharp(result.outputPath!).metadata()
+    expect(meta.width).toBe(1280)
+    expect(meta.height).toBe(854)
+    unlinkSync(sourcePath)
+    unlinkSync(result.outputPath!)
+  }, 30000)
+
+  it('converts HEIC to PNG', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'orb-img-'))
+    const sourcePath = join(dir, 'photo.heic')
+    copyFileSync(join(FIX, 'sample.heic'), sourcePath)
+    const outputPath = join(dir, 'photo.png')
+
+    const result = await imageAdapter.convert({
+      jobId: randomUUID(),
+      sourcePath,
+      sourceFormat: 'heic',
+      outputFormat: 'png',
+      outputPath,
+      settings: {
+        quality: 90,
+        keepAspectRatio: true,
+        preserveTransparency: true,
+        stripMetadata: true
+      }
+    })
+
+    expect(result.success).toBe(true)
+    expect(matchSignatures(readFileSync(result.outputPath!))).toBe('png')
+    unlinkSync(sourcePath)
+    unlinkSync(result.outputPath!)
+  }, 30000)
+
   it('rejects unsupported image conversions', () => {
     expect(imageAdapter.supports('png', 'docx')).toBe(false)
+    expect(imageAdapter.supports('heic', 'jpg')).toBe(true)
+    expect(imageAdapter.supports('heic', 'heic')).toBe(false)
   })
 })

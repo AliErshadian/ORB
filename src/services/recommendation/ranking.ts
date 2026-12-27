@@ -111,6 +111,15 @@ export function scoreCandidate(ctx: RankContext): RankedRecommendation {
       tags.push('archival')
     }
 
+    if (source === 'heic' && (candidate === 'jpg' || candidate === 'jpeg')) {
+      score += 18
+      reasons.push({
+        code: 'heic_compat',
+        message: 'JPEG is the most compatible replacement for HEIC photos'
+      })
+      tags.push('compatibility')
+    }
+
     if (source === 'svg' && (candidate === 'png' || candidate === 'webp')) {
       score += 12
       reasons.push({

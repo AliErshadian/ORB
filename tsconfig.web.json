@@ -27,6 +27,7 @@
   "include": [
     "src/renderer/**/*",
     "src/shared/**/*",
-    "src/services/**/*"
+    "src/services/**/*",
+    "src/types/**/*"
   ]
 }

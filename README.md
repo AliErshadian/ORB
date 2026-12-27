@@ -15,7 +15,7 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 
 **Compressible:** JPG/JPEG, PNG, WebP, AVIF, TIFF, GIF; MP3/AAC/OGG/M4A/FLAC/WAV; MP4/MOV/MKV/WebM/AVI; ZIP/7Z/TAR; PDF.
 
-**Not compressible (explained in UI):** DOCX/XLSX/PPTX/ODT/CSV/TXT (no safe same-format optimizer); SVG/BMP (no same-format encode path); RAR (extract-only); GZ (not offered).
+**Not compressible (explained in UI):** DOCX/XLSX/PPTX/ODT/CSV/TXT (no safe same-format optimizer); SVG/BMP/HEIC (no same-format encode path); RAR (extract-only); GZ (not offered).
 
 ### Create ZIP Archive
 
@@ -26,7 +26,7 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 - Rejects symbolic links and unsafe archive paths; verifies the ZIP with 7-Zip after creation
 - EN/FA localization with RTL for Persian
 - Unit + integration tests cover planning, structure, duplicates, Unicode/Persian names, password ZIPs, integrity, and cancellation cleanup
-- Verified: `npm run typecheck`, `npm test` (120 tests), `npm run build`
+- Verified: `npm run typecheck`, `npm test` (128 tests), `npm run build`
 
 ## Status
 
@@ -96,7 +96,8 @@ Cross-platform floating file conversion assistant. A glowing orb stays above you
 ## Phase 5 — Implemented
 
 - Modular conversion adapter interface + manager
-- Sharp-based image adapter (PNG, JPG, WebP, AVIF, TIFF, GIF, SVG→raster, BMP input)
+- Sharp-based image adapter (PNG, JPG, WebP, AVIF, TIFF, GIF, SVG→raster, BMP/HEIC input)
+- HEIC/HEIF photos decode locally, then convert to JPG, PNG, WebP, AVIF, or TIFF
 - Quality, resize, transparency, and metadata settings
 - Real conversion IPC with cancellation support
 - Progress / success panels (open file, open folder, convert again)
@@ -196,6 +197,7 @@ Profiles from successful conversions are stored in SQLite (`quick_convert_profil
 | Engine | Used for | Notes |
 |--------|----------|-------|
 | Sharp | Images | Bundled via npm |
+| heic-decode | HEIC / HEIF photos | WASM decoder; Sharp prebuilt binaries cannot decode HEVC |
 | FFmpeg / FFprobe | Video & audio | Bundled via `ffmpeg-static` / `ffprobe-static` |
 | LibreOffice | Office documents | Optional system install (`soffice`) |
 | 7-Zip | Archives (extract + Create ZIP) | Bundled via `7zip-bin`; ZIP AES-256 via `-mem=AES256` |

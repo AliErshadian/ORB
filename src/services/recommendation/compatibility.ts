@@ -13,6 +13,7 @@ const COMPATIBILITY: Partial<Record<FormatId, FormatId[]>> = {
   jpeg: ['webp', 'avif', 'png', 'jpg', 'tiff'],
   webp: ['png', 'jpg', 'avif', 'webp', 'tiff'],
   avif: ['png', 'jpg', 'webp', 'avif'],
+  heic: ['jpg', 'png', 'webp', 'avif', 'tiff'],
   tiff: ['png', 'jpg', 'webp', 'avif', 'tiff'],
   bmp: ['png', 'jpg', 'webp', 'tiff'],
   gif: ['png', 'webp', 'jpg', 'gif', 'mp4'],

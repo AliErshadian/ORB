@@ -53,6 +53,39 @@ export const SIGNATURE_RULES: SignatureRule[] = [
   { format: 'webm', offset: 0, bytes: [0x1a, 0x45, 0xdf, 0xa3], priority: 70 }
 ]
 
+const HEIC_BRANDS = new Set([
+  'heic',
+  'heix',
+  'hevc',
+  'hevx',
+  'heim',
+  'heis',
+  'hevm',
+  'hevs',
+  'mif1',
+  'msf1'
+])
+
+function fourCc(buffer: Buffer, offset: number): string {
+  return buffer.toString('ascii', offset, offset + 4).replace(/\0/g, ' ').trim().toLowerCase()
+}
+
+function readFtypBrands(buffer: Buffer): string[] {
+  if (buffer.length < 12 || buffer.toString('ascii', 4, 8) !== 'ftyp') return []
+  const brands: string[] = []
+  const major = fourCc(buffer, 8)
+  if (major) brands.push(major)
+
+  const boxSize = buffer.length >= 4 ? buffer.readUInt32BE(0) : 0
+  const declaredEnd = boxSize >= 16 ? boxSize : 64
+  const end = Math.min(buffer.length, declaredEnd, 256)
+  for (let offset = 16; offset + 4 <= end; offset += 4) {
+    const brand = fourCc(buffer, offset)
+    if (brand) brands.push(brand)
+  }
+  return brands
+}
+
 export interface SecondaryCheckContext {
   buffer: Buffer
   matchedFormat: FormatId
@@ -80,23 +113,20 @@ export function refineSignatureMatch(ctx: SecondaryCheckContext): FormatId {
 
   // ISO BMFF: ftyp brands
   if (buffer.length >= 12 && buffer.toString('ascii', 4, 8) === 'ftyp') {
-    const brand = buffer.toString('ascii', 8, 12).replace(/\0/g, '').trim()
-    const compat = buffer.length >= 32 ? buffer.toString('ascii', 16, 32) : ''
-    const blob = `${brand} ${compat}`.toLowerCase()
+    const brands = readFtypBrands(buffer)
+    const brand = brands[0] ?? ''
+    const blob = brands.join(' ')
 
-    if (blob.includes('avif') || blob.includes('avis')) return 'avif'
+    if (brands.includes('avif') || brands.includes('avis')) return 'avif'
+    if (brands.some((b) => HEIC_BRANDS.has(b))) return 'heic'
     if (blob.includes('webm')) return 'webm'
-    if (
-      blob.includes('qt') ||
-      blob.includes('havc') ||
-      brand === 'qt  '
-    ) {
+    if (brands.includes('qt') || blob.includes('havc') || brand === 'qt') {
       return 'mov'
     }
     if (
-      blob.includes('m4a') ||
+      brands.includes('m4a') ||
       blob.includes('mp4a') ||
-      brand.startsWith('M4A')
+      brand.startsWith('m4a')
     ) {
       return 'm4a'
     }
@@ -110,8 +140,8 @@ export function refineSignatureMatch(ctx: SecondaryCheckContext): FormatId {
     ) {
       return 'mp4'
     }
-    // Default ISO BMFF video container
-    return matchedFormat === 'avif' ? 'avif' : 'mp4'
+    // Unrecognized ISO BMFF: treat as MP4 rather than the ftyp rule label (avif).
+    return 'mp4'
   }
 
   // ZIP-based Office / ODT

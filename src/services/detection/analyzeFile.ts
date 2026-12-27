@@ -57,6 +57,17 @@ export async function analyzeFiles(
 
 async function probeImageMetadata(detected: DetectedFile): Promise<ImageMetadata | undefined> {
   try {
+    if (detected.format === 'heic') {
+      const sharp = (await import('sharp')).default
+      const meta = await sharp(detected.path).metadata()
+      return {
+        width: meta.width,
+        height: meta.height,
+        hasAlpha: meta.hasAlpha,
+        space: meta.space
+      }
+    }
+
     const { openSync, readSync, closeSync } = await import('fs')
     const fd = openSync(detected.path, 'r')
     try {

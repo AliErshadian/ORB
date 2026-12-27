@@ -63,6 +63,7 @@ const UNSUPPORTED_REASONS: Partial<Record<FormatId, string>> = {
   txt: 'Plain text has no same-format compression path',
   svg: 'SVG is not re-encoded as SVG by the image engine',
   bmp: 'BMP is input-only; Sharp cannot write BMP',
+  heic: 'HEIC is input-only; convert to JPG, PNG, or WebP instead',
   rar: 'RAR is extract-only; creating RAR is unsupported',
   gz: 'Single-stream GZIP recompress is not offered'
 }
